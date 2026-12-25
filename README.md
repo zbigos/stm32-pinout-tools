@@ -8,7 +8,7 @@ Plan, check, draw and clock STM32 parts from your own STM32CubeMX install. The S
 ST's database is read from your machine and is not part of this repo.
 
 **On this page:** [quick start](#quick-start) · [planning pins](#planning-pins) · [asking about a chip](#asking-about-a-chip) ·
-[drawing a pinout](#drawing-a-pinout) · [clock tree](#clock-tree) · [extraction](#extraction) · [limits](#limits)
+[drawing a pinout](#drawing-a-pinout) · [examples](#examples) · [clock tree](#clock-tree) · [extraction](#extraction) · [limits](#limits)
 
 ## Quick start
 
@@ -43,19 +43,64 @@ out/pinout.png
 
 | You write | You get |
 |---|---|
-| `uart`, `spi`, `i2c`, `can`, `usb` | a free instance: TX/RX, SCK/MISO/MOSI, SCL/SDA, RX/TX, DM/DP |
-| `usart2`, `spi1` | that instance |
-| `spi:sck,mosi`, `uart:tx,rx,cts,rts` | only those signals |
+| `uart`, `spi`, `eth`, ... | a free instance of that peripheral ([all of them](#what-you-can-ask-for)) |
+| `usart2`, `sdmmc1` | that instance |
+| `eth:rmii`, `fmc:sdram16` | a variant |
+| `spi:sck,mosi` | only those signals |
 | `uart@PB6,PB7` | a UART on those pins (port names or package positions) |
-| `USART1_TX@PA9` | that signal on that pin |
-| `adc:4`, `pwm:3` | that many analog inputs or timer channels |
-| `gpio:5`, `exti:3` | plain pins; `exti` ones can each have their own interrupt |
+| `USART1_TX@PA9`, `ETH_MDC` | that signal, on that pin if you name one |
+| `adc:4`, `pwm:3`, `gpio:5` | a count of interchangeable pins |
 | `uart+dma` | also reserve DMA channels (STM32F1 only) |
-| `hse`, `lse` | the crystal pins |
 | `console=uart` | a name for the group |
 
 SWD is reserved unless you pass `--no-swd`. A pinout never uses a pin, a signal, an EXTI line or a DMA channel twice,
 and on F1 every peripheral gets one remap setting. Boot, JTAG and oscillator pins are used last.
+
+### What you can ask for
+
+The first variant is the default. A part that lacks a signal of the variant doesn't qualify.
+
+| Area | Name | Variants |
+|---|---|---|
+| Serial | `uart` | `tx_rx` `flow` `sync` `rs485` `smartcard` |
+| | `spi` | `three_wire` `nss` `ready` |
+| | `i2c` | `i2c` `smbus` |
+| | `i3c`, `can`, `swpmi`, `cec`, `ir` | |
+| Networks and USB | `eth` | `rmii` `mii` `rgmii` |
+| | `mdios` | |
+| | `usb` | `device` `otg` `sof` |
+| | `ulpi` | external high speed PHY |
+| | `ucpd` | `cc` `deadbattery` `swap` |
+| Memory | `fmc` | `sram16` `sram8` `psram` `nand8` `nand16` `sdram16` `sdram32` `lcd8` `lcd16` |
+| | `quadspi` | `bk1` `bk2` `dual` |
+| | `ospi` (also XSPI, HSPI) | `octal` `quad` `hex` `diffclk` |
+| | `sdmmc` | `four` `one` `eight` `uhs` |
+| Video | `ltdc` | `rgb565` `rgb666` `rgb888` |
+| | `dsi` | `te` `lanes` |
+| | `dcmi` | `eight` `ten` `fourteen` |
+| | `dcmipp` | `eight` `sixteen` |
+| | `csi` | two lanes |
+| | `pssi` | `eight` `sixteen` |
+| | `seg:N`, `com:N`, `vlcd` | segment LCD |
+| Audio | `i2s` | `half` `mclk` `duplex` |
+| | `sai` | `slave` `master` |
+| | `dfsdm`, `mdf` | `mic` `slave` |
+| | `pdm`, `spdif:N`, `audioclk` | |
+| Analog | `adc:N`, `dac:N`, `vref`, `pvd` | |
+| | `comp` | `single` `differential` |
+| | `opamp` | `pga` `follower` |
+| Timers | `pwm:N` | |
+| | `bridge` (complementary PWM) | `half` `full` `fourth` `three` |
+| | `encoder` | `ab` `abz` |
+| | `lptim` | `out` `encoder` `pwm` `triggered` |
+| | `hrtim` | one output pair |
+| System | `gpio:N`, `exti:N` | `exti` pins can each have their own interrupt |
+| | `hse`, `lse`, `mco`, `lsco`, `sync` | clocks |
+| | `rtc:N`, `wkup:N`, `tamper:N`, `tsc` | `tsc` takes `key` `three` |
+| | `swd`, `jtag`, `swo`, `trace` | `trace` takes `four` `one` |
+
+Other peripherals work by instance name (`radio`, `tim3:ch1,ch2`), and so does any single signal. DDR, PCIe and LVDS
+pins are fixed by the package, so there is nothing to plan.
 
 ### Checking and changing a pinout
 
@@ -80,6 +125,113 @@ error: usart3 does not fit with the 2 requests before it. Its options:
 
 The solving is a [CLP(FD) program in SWI-Prolog](stm32pinout/planner.pl). Python turns the part and your words into
 facts, and the same input always gives the same pinout.
+
+## Examples
+
+Each one is the command and the unedited picture it draws. The CSV lands next to it.
+
+### STM32F4 with both DACs
+
+Two analog outputs, USB, a UART, I2C, SPI and two PWMs on an F407.
+
+```bash
+stm32pinout plan STM32F407VGT6 hse usb dac:2 uart i2c spi pwm:2
+```
+
+The DACs only exist on PA4 and PA5. PA5 is also the usual SPI1 clock, so the planner moves SPI1_SCK to PB3 and reminds
+you that PB3 is a JTAG pin out of reset.
+
+![F407 with two DAC outputs](docs/img/f407_dac.png)
+
+Ask for a third and it says so: `dac: only 2 of 3 fit next to what was asked before it`. For the 48 MHz USB clock, see
+[clock tree](#clock-tree).
+
+### Motor board with some pins already decided
+
+The three PWM outputs and the console are already routed, so they are pinned. CAN, ADC inputs and GPIOs go wherever
+they fit.
+
+```bash
+stm32pinout plan STM32F407VGT6 hse can console=uart@PA9,PA10 \
+    pwm=TIM1_CH1@PE9 pwm=TIM1_CH2@PE11 pwm=TIM1_CH3@PE13 adc:3 gpio:4
+```
+
+![F407 motor board](docs/img/f407_motor.png)
+
+### STM32F103 sensor node with DMA
+
+```bash
+stm32pinout plan STM32F103C8T6 hse usb uart+dma i2c spi+dma adc:2 exti:2
+```
+
+The planner reports which DMA channel each request takes: SPI1 on channels 2 and 3, USART1 on 4 and 5.
+
+![F103 sensor node](docs/img/f103_sensor.png)
+
+### Ethernet, SRAM, SD card and two CAN buses
+
+```bash
+stm32pinout plan STM32F407ZGT6 hse lse eth fmc:sram8 sdio usb can can uart uart:flow spi i2c rtc wkup
+```
+
+![F407 network board](docs/img/f407_net.png)
+
+### Parallel display, SDRAM and audio
+
+```bash
+stm32pinout plan STM32F429ZIT6 hse ltdc:rgb565 fmc:sdram16 sai:master i2c:smbus uart swo
+```
+
+![F429 display board](docs/img/f429_display.png)
+
+A MIPI display on an F469, with 32 bit SDRAM and boot flash:
+
+```bash
+stm32pinout plan STM32F469NIH6 hse dsi:lanes fmc:sdram32 quadspi sai uart audioclk gpio:4 exti:2 ETH_MDC
+```
+
+### Camera and high speed USB
+
+```bash
+stm32pinout plan STM32F407ZGT6 hse dcmi i2s:mclk i2c usb sdio uart mco
+stm32pinout plan STM32F429ZIT6 hse ulpi uart sdio i2s
+```
+
+### Mixed signal on an H7
+
+```bash
+stm32pinout plan STM32H743ZGT6 hse sdmmc quadspi:bk1 can can dfsdm pdm spdif comp comp \
+    opamp:follower swpmi cec mdios hrtim hrtim lptim mco pvd sync tamper
+```
+
+### Battery powered, with a segment LCD and touch
+
+```bash
+stm32pinout plan STM32L4A6ZGT6 lse seg:24 com:4 vlcd tsc tsc dac:2 comp opamp lptim:encoder \
+    uart=lpuart1 lsco vref swo adc:6
+```
+
+![L4 battery board](docs/img/l4_lcd.png)
+
+### Three phase motor controller
+
+```bash
+stm32pinout plan STM32G474QET6 hse bridge:three encoder pwm:2 ucpd quadspi:dual can adc:4 ir trace:one
+```
+
+### Newer families
+
+```bash
+stm32pinout plan STM32U575ZGT6 hse ospi:octal ospi:quad pssi mdf ucpd sdmmc usb tsc tamper:2
+stm32pinout plan STM32H563ZGT6 hse i3c eth:rmii fmc:psram usb uart i2s spi:ready
+stm32pinout plan STM32N657X0HxQ hse eth:rgmii ltdc ospi dcmipp csi i3c mdf
+```
+
+### JTAG and trace
+
+```bash
+stm32pinout plan STM32F407VGT6 hse encoder bridge:half trace jtag --no-swd
+```
 
 ## Asking about a chip
 

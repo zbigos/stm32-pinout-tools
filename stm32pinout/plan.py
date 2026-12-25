@@ -6,7 +6,8 @@ from pathlib import Path
 from .db import Part, PartError
 from .dma import load_channels
 from .planmodel import Alternative, Model, instance_of
-from .planrequest import BUSES, FIXED, POOLS, Request, kept, parse, parse_all
+from .kinds import FIXED, KINDS, POOLS
+from .planrequest import Request, kept, parse, parse_all
 from .prolog import Solution, solve
 from .query import natural
 
@@ -25,6 +26,8 @@ class Plan:
         for i, c in self.solution.places:
             pin, request = self.part.pins[c.pin], self.requests[i]
             af = next((f.af for f in pin.functions if f.signal == c.signal and f.af), "")
+            if c.signal.startswith("RCC_OSC"):
+                af = ""                                  # an oscillator is not an alternate function
             given = not request.kept and c.pin in {self.part.pins.index(self.part.pin(p)) for p in request.pins}
             locked = "yes" if request.locked or given or request.kind in FIXED else ""
             out.append((pin.port or pin.name, c.signal, request.name, locked,
@@ -43,7 +46,7 @@ def gather(words: list[str], keep: Path | None, swd: bool) -> list[Request]:
             n += 1
             request.name = f"{base}{n}"
         taken.add(request.name)
-    covered = any(s in FIXED["swd"] for r in old + new if r.kind == "signal" for s in r.signals)
+    covered = any(s.replace("DEBUG_", "SYS_") in FIXED["swd"] for r in old + new if r.kind == "signal" for s in r.signals)
     if swd and not covered and not any(r.kind == "swd" for r in old + new):
         old.append(parse("swd"))
     return old + new
@@ -58,7 +61,7 @@ def make(data: Path, part: Part, requests: list[Request]) -> Plan:
     used = {instance_of(s) for r in requests if r.kept for s in r.signals}
     for request in requests:
         found = model.alternatives(request)
-        if request.kind in BUSES and not request.instance:
+        if request.kind in KINDS and not request.instance:
             found = [a for a in found if a.claim not in used]     # don't share a peripheral with kept rows
             if not found:
                 raise PartError(f"{request.name}: your kept pins already use every {request.kind} there is")

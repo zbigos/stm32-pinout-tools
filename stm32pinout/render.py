@@ -15,7 +15,8 @@ from .layout import Layout, Spot, layout
 plt.switch_backend("Agg")                 # files only, no display needed
 
 PALETTE = ["#1c7ed6", "#2f9e44", "#7048e8", "#d6336c", "#0c8599", "#a16207", "#4dabf7", "#74b816", "#c2255c",
-           "#e67700", "#087f5b", "#862e9c", "#845ef7"]
+           "#e67700", "#087f5b", "#862e9c", "#20c997", "#1e3a8a", "#f783ac", "#854d0e", "#65a30d", "#0ea5e9",
+           "#7f1d1d", "#c084fc", "#14532d", "#f59e0b", "#0f766e", "#db2777", "#a3a830"]
 # Pins without a signal: (legend label, scatter arguments)
 UNUSED: dict[str, tuple[str, dict[str, Any]]] = {
     "io": ("free I/O", dict(s=60, c="white", edgecolors="#555555", marker="o")),

@@ -49,9 +49,10 @@ def test_words() -> None:
     assert (request.name, request.kind, request.instance, request.dma) == ("console", "uart", "USART2", True)
     assert request.pins == ["PA2", "PA3"]
     assert parse("adc:4").count == 4
+    assert parse("dac:2").kind == "dac"
     assert [r.name for r in parse_all(["uart", "uart"])] == ["uart", "uart2"]
     with pytest.raises(PartError):
-        parse("teapot")
+        parse("teapot+dma")
 
 
 def test_preferred_pins_and_swd() -> None:

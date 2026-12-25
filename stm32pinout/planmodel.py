@@ -3,7 +3,8 @@ import re
 from dataclasses import dataclass, field
 
 from .db import Part, PartError, Pin
-from .planrequest import BUSES, FIXED, POOLS, Request
+from .kinds import FIXED, KINDS, POOLS, claimed
+from .planrequest import Request
 from .query import natural, signal_pins
 
 
@@ -72,25 +73,26 @@ class Model:
         must = {self.pin_index(p) for p in request.pins}
         if request.kind == "signal":
             found = self._single(request)
-        elif request.kind in BUSES:
-            found = self._bus(request)
+        elif request.kind in KINDS:
+            found = self._peripheral(request)
         elif request.kind in FIXED:
-            found = [Alternative([self.candidates(s) for s in request.signals])]
+            found = [Alternative([self.candidates(s if s in self.signals else s.replace("SYS_", "DEBUG_"))
+                                  for s in request.signals])]
         else:
             found = self._pool(request)
-        found = [a for a in found if all(a.slots) and len(must) <= len(a.slots)
+        found = [a for a in found if a.slots and all(a.slots) and len(must) <= len(a.slots)
                  and must <= {c.pin for slot in a.slots for c in slot}]
         if not found:
             where = f" on {', '.join(request.pins)}" if request.pins else ""
-            raise PartError(f"{request.name}: {self.part.name} has no {request.instance or request.kind} "
-                            f"{'/'.join(request.signals)}{where}")
+            what = " ".join(filter(None, [request.instance or request.kind, request.mode, "/".join(request.roles)]))
+            raise PartError(f"{request.name}: {self.part.name} has no {what}{where}")
         return found
 
     def _single(self, request: Request) -> list[Alternative]:
+        """A signal by name, or a whole peripheral that has no kind of its own."""
         signal = request.signals[0]
         if signal not in self.signals:
-            near = [s for s in sorted(self.signals, key=natural) if s.startswith(instance_of(signal))]
-            raise PartError(f"{self.part.name} has no signal {signal}; it has {', '.join(near[:8]) or 'no such'}")
+            return self._unnamed(request)
         options = self.candidates(signal)
         if request.pins:
             pin = self.pin_index(request.pins[0])
@@ -100,26 +102,46 @@ class Model:
                 raise PartError(f"{request.pins[0]} can't carry {signal}; it can go on {able}")
         return [Alternative([options])]
 
-    def _bus(self, request: Request) -> list[Alternative]:
-        pattern = BUSES[request.kind][0]
-        instances = sorted({instance_of(s) for s in self.signals if re.fullmatch(pattern, instance_of(s))},
-                           key=_order)
+    def _unnamed(self, request: Request) -> list[Alternative]:
+        """Every signal of an instance, or the listed ones."""
+        name = request.instance
+        theirs = {s[len(name) + 1:]: s for s in sorted(self.signals, key=natural) if s.startswith(f"{name}_")}
+        wanted = request.roles or tuple(theirs)
+        if not theirs or any(role not in theirs for role in wanted):
+            have = f"its {name} has {', '.join(theirs)}" if theirs else f"it knows {', '.join([*KINDS, *POOLS])}"
+            raise PartError(f"{self.part.name} has no {name} {'/'.join(request.roles)}; {have}")
+        return [Alternative([self.candidates(theirs[role]) for role in wanted], claim=name)]
+
+    def _peripheral(self, request: Request) -> list[Alternative]:
+        """One alternative per instance that has every role."""
+        kind = KINDS[request.kind]
+        instances: dict[str, dict[str, str]] = {}
+        for signal in self.signals:
+            if split := kind.split(signal):
+                instances.setdefault(split[0], {})[split[1]] = signal
+        roles = request.roles or kind.modes[request.mode or next(iter(kind.modes))]
         out = []
-        for name in instances:
-            if request.instance in ("", name):
-                slots = [self.candidates(f"{name}_{role}") for role in request.signals]
-                out.append(Alternative(slots, claim=name, dma=_dma(request, name)))
+        for name in sorted(instances, key=_order):
+            if request.instance and request.instance not in (name, name.rsplit("_", 1)[0]):
+                continue
+            slots = []
+            for role in roles:
+                signals = [s for r, s in instances[name].items() if re.fullmatch(role.lstrip("~"), r)]
+                if signals or not role.startswith("~"):
+                    slots.append(sorted((c for s in signals for c in self.candidates(s)), key=self._rank))
+            out.append(Alternative(slots, claim=claimed(request.kind, name), dma=_dma(request, name, roles)))
         return out
 
     def _pool(self, request: Request) -> list[Alternative]:
+        """A count of interchangeable signals."""
         if request.kind in ("gpio", "exti"):
             ios = [Candidate(i, request.kind.upper()) for i, p in enumerate(self.part.pins)
                    if p.port and p.type == "I/O"]
             ios.sort(key=self._rank)
-            slot = [c for c in ios if not request.pins or c.pin in {self.pin_index(p) for p in request.pins}]
-            if request.pins and request.count == 1:
-                request.count = len(request.pins)
-            return [Alternative([slot if request.pins else ios] * request.count, ordered=True)]
+            if request.pins:
+                ios = [c for c in ios if c.pin in {self.pin_index(p) for p in request.pins}]
+                request.count = max(request.count, len(request.pins))
+            return [Alternative([ios] * request.count, ordered=True)]
         names = sorted((s for s in self.signals if re.fullmatch(POOLS[request.kind], s)), key=natural)
         groups = [""]
         if request.dma:                          # one DMA stream serves one ADC, so take them all from it
@@ -132,11 +154,11 @@ class Model:
         return out
 
 
-def _dma(request: Request, instance: str) -> list[str]:
-    """DMA requests of a bus: transmit and receive, as far as the listed signals go."""
+def _dma(request: Request, instance: str, roles: tuple[str, ...]) -> list[str]:
+    """DMA requests of a peripheral: transmit and receive, as far as the roles go."""
     if not request.dma:
         return []
     if request.kind == "i2c":
         return [f"{instance}_TX", f"{instance}_RX"]
     names = {"TX": "TX", "RX": "RX", "MOSI": "TX", "MISO": "RX"}
-    return [f"{instance}_{names[role]}" for role in request.signals if role in names]
+    return [f"{instance}_{names[role]}" for role in roles if role in names]

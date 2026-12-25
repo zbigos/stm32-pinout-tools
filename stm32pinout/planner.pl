@@ -45,7 +45,7 @@ solve(N, Peripherals, plan(Places, Dmas)) :-
     length(Remaps, Peripherals),
     Remaps ins 0..1000,
     numlist_or_empty(N, Indices),
-    foldl(add_request(Remaps), Indices, state([], [], [], [], []), state(_, Places, Dmas, _, _)),
+    foldl(add_request(Remaps), Indices, state([], [], [], []), state(_, Places, Dmas, _)),
     pairs_values(Dmas, Channels),
     maplist(choice, Places, Choices),
     append([Choices, Channels, Remaps], Variables),
@@ -54,32 +54,43 @@ solve(N, Peripherals, plan(Places, Dmas)) :-
 numlist_or_empty(0, []) :- !.
 numlist_or_empty(N, List) :- numlist(1, N, List).
 
-choice(place(_, _, _, C, _, _, _), C).
-pin(place(_, _, _, _, P, _, _), P).
-signal(place(_, _, _, _, _, S, _), S).
-line(place(_, _, _, _, _, _, L), L).
+choice(place(_, _, _, C, _, _, _, _), C).
+pin(place(_, _, _, _, P, _, _, _), P).
+signal(place(_, _, _, _, _, S, _, _), S).
+line(place(_, _, _, _, _, _, L, _), L).
 
 %!  add_request(+Remaps, +I, +State0, -State) is nondet.
 %   Pick an alternative of request I and post its constraints on top of the earlier ones.
-add_request(Remaps, I, state(Claims0, Places0, Dmas0, _, _), state(Claims, Places, Dmas, I, A)) :-
+add_request(Remaps, I, state(Claims0, Places0, Dmas0, Pooled0), state(Claims, Places, Dmas, Pooled)) :-
     request(I, Must, Alternatives),
-    nth1(A, Alternatives, alt(Claim, Ordered, Slots, Wanted)),
+    member(alt(Claim, Ordered, Slots, Wanted), Alternatives),
     claim(Claim, Claims0, Claims),
+    nth1(A, Alternatives, alt(Claim, Ordered, Slots, Wanted)),
     foldl(add_slot(Remaps, I, A), Slots, New, 1, _),
     ordered(Ordered, New),
     maplist(pin, New, NewPins),
     maplist(used(NewPins), Must),
+    % a counted pool may not borrow from a peripheral that some request owns outright
+    (   Ordered =:= 1
+    ->  maplist(peripheral, New, Borrowed), append(Pooled0, Borrowed, Pooled)
+    ;   Pooled = Pooled0
+    ),
+    maplist(not_claimed(Claims), Pooled),
     append(Places0, New, Places),
     foldl(add_dma, Wanted, Dmas0, Dmas),
     distinct(Places, Dmas).
 
+peripheral(place(_, _, _, _, _, _, _, P), P).
+
+not_claimed(Claims, Peripheral) :- maplist(#\=(Peripheral), Claims).
+
 claim(0, Claims, Claims) :- !.
 claim(C, Claims, [C|Claims]) :- \+ memberchk(C, Claims).
 
-add_slot(Remaps, I, A, Candidates, place(I, A, S, C, Pin, Signal, Line), S, Next) :-
+add_slot(Remaps, I, A, Candidates, place(I, A, S, C, Pin, Signal, Line, Peripheral), S, Next) :-
     Next is S + 1,
-    findall([K, P, Sig, L], nth0(K, Candidates, c(P, Sig, _, _, L)), Rows),
-    tuples_in([[C, Pin, Signal, Line]], Rows),
+    findall([K, P, Sig, Per, L], nth0(K, Candidates, c(P, Sig, Per, _, L)), Rows),
+    tuples_in([[C, Pin, Signal, Peripheral, Line]], Rows),
     foldl(remap(Remaps, C), Candidates, 0, _).
 
 %!  remap(+Remaps, ?Choice, +Candidate, +K0, -K) is det.
@@ -123,7 +134,7 @@ distinct(Places, Dmas) :-
     all_distinct(Channels).
 
 report(plan(Places, Dmas)) :-
-    forall(member(place(I, A, S, C, _, _, _), Places),
+    forall(member(place(I, A, S, C, _, _, _, _), Places),
            format("place\t~d\t~d\t~d\t~d~n", [I, A, S, C])),
     forall(member(Key-Channel, Dmas),
            format("dma\t~d\t~d~n", [Key, Channel])).

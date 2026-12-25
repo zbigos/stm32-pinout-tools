@@ -30,7 +30,7 @@ class Codes(dict[str, int]):
 def facts(part: Part, musts: list[list[int]], requests: list[list[Alternative]],
           channels: dict[str, list[str]]) -> tuple[str, Codes, Codes]:
     """The problem as text, with the codes used for DMA requests and channels."""
-    signals, peripherals, remaps, claims, keys, streams = Codes(), Codes(), Codes(), Codes(), Codes(), Codes()
+    signals, peripherals, remaps, keys, streams = Codes(), Codes(), Codes(), Codes(), Codes()
     lines = []
     for i, (must, alternatives) in enumerate(zip(musts, requests), 1):
         alts = []
@@ -48,7 +48,7 @@ def facts(part: Part, musts: list[list[int]], requests: list[list[Alternative]],
                                 f"{remaps[c.remap] if c.remap else 0},{line})")
                 slots.append(f"[{','.join(rows)}]")
             dma = [f"dma({keys[k]},[{','.join(str(streams[s]) for s in channels[k])}])" for k in a.dma]
-            alts.append(f"alt({claims[a.claim] if a.claim else 0},{int(a.ordered)},"
+            alts.append(f"alt({peripherals[a.claim] if a.claim else 0},{int(a.ordered)},"
                         f"[{','.join(slots)}],[{','.join(dma)}])")
         lines.append(f"request({i},[{','.join(map(str, must))}],[{','.join(alts)}]).")
     head = f"problem({len(requests)},{len(peripherals)})."
