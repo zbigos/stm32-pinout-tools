@@ -16,6 +16,9 @@ test = ["pytest"]
 [project.scripts]
 stm32pinout = "stm32pinout.cli:main"
 
+[tool.setuptools.package-data]
+stm32pinout = ["*.pl"]
+
 [tool.setuptools.packages.find]
 include = ["stm32pinout*"]
 

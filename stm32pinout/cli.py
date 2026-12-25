@@ -1,4 +1,4 @@
-"""Command line: extract, parts, info, periph, pin, render, clock."""
+"""Command line: extract, parts, info, periph, pin, plan, render, clock."""
 import argparse
 import csv
 import sys
@@ -8,6 +8,7 @@ from .clockcli import add_clock, run_clock
 from .db import Part, PartError, load_part
 from .cubescraper import ExtractError, extract
 from .layout import LayoutError
+from .plancli import add_plan, run_plan
 from .query import describe_pin, info, mapping, resolve, search
 from .solver import ClockError
 
@@ -37,7 +38,9 @@ def _run(args: argparse.Namespace) -> None:
     else:
         name = resolve(args.data, args.part)
         part = load_part(args.data, name)
-        if args.command == "clock":
+        if args.command == "plan":
+            run_plan(args.data, part, args)
+        elif args.command == "clock":
             run_clock(part, name, args)
         elif args.command == "info":
             print(info(part))
@@ -71,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("part", help="part number (STM32F103C8T6) or ST's file name")
         return p
 
+    add_plan(on_part("plan", "choose pins for what you need, or check a pinout"))
     add_clock(on_part("clock", "solve and draw the clock tree"))
     on_part("info", "list a part's peripherals")
     on_part("periph", "where signals can go").add_argument("query", help="USART, USART1 or USART1_TX")

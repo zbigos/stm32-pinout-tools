@@ -1,27 +1,85 @@
 # stm32-pinout-tools
 
-Look up, draw and clock STM32 parts from your own STM32CubeMX install. The STM32 sibling (no balls on most of these) of
+Plan, check, draw and clock STM32 parts from your own STM32CubeMX install. The STM32 sibling (no balls on most of these) of
 [xilinx-ballout-tools](https://github.com/zbigos/xilinx-ballout-tools).
 
 ![STM32F103C8 pinout with locked SWD, crystal and USB pins](docs/img/f103_pinout.png)
 
 ST's database is read from your machine and is not part of this repo.
 
-**On this page:** [quick start](#quick-start) · [asking about a chip](#asking-about-a-chip) ·
+**On this page:** [quick start](#quick-start) · [planning pins](#planning-pins) · [asking about a chip](#asking-about-a-chip) ·
 [drawing a pinout](#drawing-a-pinout) · [clock tree](#clock-tree) · [extraction](#extraction) · [limits](#limits)
 
 ## Quick start
 
-Needs Python 3.10 or newer and an installed [STM32CubeMX](https://www.st.com/en/development-tools/stm32cubemx.html).
+Needs Python 3.10 or newer, [SWI-Prolog](https://www.swi-prolog.org/) for the planner (`sudo apt install swi-prolog`)
+and an installed [STM32CubeMX](https://www.st.com/en/development-tools/stm32cubemx.html).
 
 ```bash
 git clone https://github.com/zbigos/stm32-pinout-tools && cd stm32-pinout-tools
 pip install -e .
 stm32pinout extract "/mnt/c/Users/<you>/AppData/Local/Programs/STM32CubeMX"   # once; writes data/
-stm32pinout clock STM32F103C8T6 --hse 8 --use usb adc --want sysclk=72
+stm32pinout plan STM32F103C8T6 hse usb uart i2c spi adc:4
 ```
 
 That `extract` path is for WSL with CubeMX installed on Windows. Point it at wherever yours is.
+
+## Planning pins
+
+Say what you need. The planner picks the pins, or tells you what stands in the way.
+
+```console
+$ stm32pinout plan STM32F103C8T6 hse usb console=uart+dma i2c spi adc:4 pwm:3
+  adc      ADC1_IN0         PA0
+  ...
+  console  USART1_TX        PA9   USART1_REMAP0
+  console  USART1_RX        PA10  USART1_REMAP0
+  ...
+note: DMA USART1 RX: DMA1_Channel5
+note: DMA USART1 TX: DMA1_Channel4
+out/pinout.csv
+out/pinout.png
+```
+
+| You write | You get |
+|---|---|
+| `uart`, `spi`, `i2c`, `can`, `usb` | a free instance: TX/RX, SCK/MISO/MOSI, SCL/SDA, RX/TX, DM/DP |
+| `usart2`, `spi1` | that instance |
+| `spi:sck,mosi`, `uart:tx,rx,cts,rts` | only those signals |
+| `uart@PB6,PB7` | a UART on those pins (port names or package positions) |
+| `USART1_TX@PA9` | that signal on that pin |
+| `adc:4`, `pwm:3` | that many analog inputs or timer channels |
+| `gpio:5`, `exti:3` | plain pins; `exti` ones can each have their own interrupt |
+| `uart+dma` | also reserve DMA channels (STM32F1 only) |
+| `hse`, `lse` | the crystal pins |
+| `console=uart` | a name for the group |
+
+SWD is reserved unless you pass `--no-swd`. A pinout never uses a pin, a signal, an EXTI line or a DMA channel twice,
+and on F1 every peripheral gets one remap setting. Boot, JTAG and oscillator pins are used last.
+
+### Checking and changing a pinout
+
+`--keep` takes a CSV of `pin,signal,group,locked`, holds every row where it is and fails if the rows can't coexist.
+On its own it is a check. With more requests it adds to the design.
+
+```bash
+stm32pinout plan STM32F103C8T6 --keep examples/f103_bluepill.csv              # is this legal?
+stm32pinout plan STM32F103C8T6 --keep examples/f103_bluepill.csv uart can     # and add these
+```
+
+When something doesn't fit, you see who holds what:
+
+```console
+$ stm32pinout plan STM32F103C8T6 spi1+dma usart3+dma
+error: usart3 does not fit with the 2 requests before it. Its options:
+  USART3_TX    PB10  [USART3_REMAP0]  free, but its remap clashes
+  USART3_RX    PB11  [USART3_REMAP0]  free, but its remap clashes
+  DMA USART3_TX: DMA1_Channel2 taken by SPI1_RX
+  DMA USART3_RX: DMA1_Channel3 taken by SPI1_TX
+```
+
+The solving is a [CLP(FD) program in SWI-Prolog](stm32pinout/planner.pl). Python turns the part and your words into
+facts, and the same input always gives the same pinout.
 
 ## Asking about a chip
 
@@ -132,9 +190,9 @@ A newer CubeMX may add unjudged files. Add a rule for them in `cuberules.py`.
 
 ## Limits
 
-- **It does not check a pinout.** `render` draws what the CSV says, including a signal on a pin that can't carry it.
-- **No planner yet.** You choose the pins.
-- **DMA channels and interrupts** are extracted, but no command uses them.
+- **`render` does not check.** Use `plan --keep` for that.
+- **DMA is only checked on STM32F1.** Other families are planned on pins alone.
+- **No electrical or errata rules,** such as 5 V tolerance, pin current or ST's erratum notes.
 - **The clock solver has only been tried on the F103 and F407.** Confirm its settings in CubeMX before relying on them.
 - **The clock drawing is not CubeMX's.** Positions are ST's; block sizes and wire routes are this tool's.
 - **Some packages can't be drawn,** including the STM32MP1/MP2 BGAs and a few WLCSP parts.
