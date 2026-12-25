@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .db import PartError
 from .kinds import ALIASES, DMA_KINDS, FIXED, KINDS, POOLS, of_instance
+from .placement import SIDES
 
 @dataclass
 class Request:
@@ -20,6 +21,7 @@ class Request:
     pins: list[str] = field(default_factory=list)
     kept: bool = False                          # read from a pinout CSV
     locked: bool = False                        # marked as not to be moved
+    side: str = ""                              # one of SIDES or "together": where on the package it goes
 
 
 def parse(word: str) -> Request:
@@ -30,7 +32,12 @@ def parse(word: str) -> Request:
     rest = rest[:-4] if dma else rest
     what, _, extra = rest.partition(":")
     low = ALIASES.get(what.lower(), what.lower())
-    request = Request(name or what.lower(), low, dma=dma, pins=[p.upper() for p in pins.split(",") if p])
+    places = [p for p in pins.split(",") if p]
+    sides = [p.lower() for p in places if p.lower() in (*SIDES, "together")]
+    if len(sides) > 1:
+        raise PartError(f"{word}: pick one of {', '.join(sides)}")
+    request = Request(name or what.lower(), low, dma=dma, side="".join(sides),
+                      pins=[p.upper() for p in places if p.lower() not in sides])
     if low in POOLS:
         if extra and not extra.isdigit():
             raise PartError(f"{word}: write {low}:<count>")

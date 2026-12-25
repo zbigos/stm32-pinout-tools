@@ -3,6 +3,7 @@
     The facts file holds only integers:
 
       problem(Requests, Peripherals).
+      priority(I).  requests that care where they land, and so choose their pins first
       request(I, MustPins, Alternatives).
         alternative = alt(Claim, Ordered, Slots, Dmas)
         slot        = list of c(Pin, Signal, Peripheral, Remap, Line)
@@ -16,6 +17,7 @@
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 :- use_module(library(time)).
+:- dynamic priority/1.
 
 %!  main is det.
 %   Load the facts named on the command line and print a plan, or the first request that does not fit.
@@ -47,12 +49,16 @@ solve(N, Peripherals, plan(Places, Dmas)) :-
     numlist_or_empty(N, Indices),
     foldl(add_request(Remaps), Indices, state([], [], [], []), state(_, Places, Dmas, _)),
     pairs_values(Dmas, Channels),
-    maplist(choice, Places, Choices),
+    partition(preferred, Places, First, Rest),
+    append(First, Rest, InTurn),
+    maplist(choice, InTurn, Choices),
     append([Choices, Channels, Remaps], Variables),
     label(Variables).
 
 numlist_or_empty(0, []) :- !.
 numlist_or_empty(N, List) :- numlist(1, N, List).
+
+preferred(place(I, _, _, _, _, _, _, _)) :- priority(I).
 
 choice(place(_, _, _, C, _, _, _, _), C).
 pin(place(_, _, _, _, P, _, _, _), P).
@@ -104,11 +110,12 @@ remap(Remaps, Choice, c(_, _, Peripheral, Remap, _), K0, K) :-
     ).
 
 %!  ordered(+Ordered, +Places) is det.
-%   Interchangeable slots (GPIOs, ADC inputs) take rising pins, so permutations are not searched.
+%   Interchangeable slots (GPIOs, ADC inputs) share their candidates and take them in rising order, so
+%   permutations are not searched and the most preferred pins win.
 ordered(0, _) :- !.
 ordered(1, Places) :-
-    maplist(pin, Places, Pins),
-    chain(Pins, #<).
+    maplist(choice, Places, Choices),
+    chain(Choices, #<).
 
 used(Pins, Pin) :- member(Pin, Pins).
 

@@ -6,6 +6,7 @@ import pytest
 
 from stm32pinout import plan
 from stm32pinout.db import Function, Part, PartError, Pin
+from stm32pinout.planmodel import Model
 from stm32pinout.planrequest import parse, parse_all
 
 pytestmark = pytest.mark.skipif(not shutil.which("swipl"), reason="needs SWI-Prolog")
@@ -102,3 +103,18 @@ def test_keep_checks_and_preserves(tmp_path: Path) -> None:
     csv.write_text("pin,signal,group,locked\nPC0,USART1_TX,console,\n")
     with pytest.raises(PartError, match="PC0 can't carry USART1_TX"):
         placed(keep=csv)
+
+
+def test_side_and_together_are_not_pin_names() -> None:
+    """They say where, and leave the pins free."""
+    request = parse("seg:4@left")
+    assert request.side == "left" and not request.pins
+    assert parse("uart@together,PA9").side == "together" and parse("uart@together,PA9").pins == ["PA9"]
+
+
+def test_commons_are_taken_in_order() -> None:
+    """A 4-way LCD drives COM0 to COM3, never a later one."""
+    pins = [Pin(position=str(n), name=f"PA{n}", type="I/O", signals=[f"LCD_COM{n}"]) for n in range(6)]
+    part = Part("TEST", "F1", "LQFP32", "", "", {}, pins)
+    slots = Model(part).alternatives(parse("com:4"))[0].slots
+    assert [s[0].signal for s in slots] == [f"LCD_COM{n}" for n in range(4)]

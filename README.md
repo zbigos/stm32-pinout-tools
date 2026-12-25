@@ -51,6 +51,8 @@ out/pinout.png
 | `USART1_TX@PA9`, `ETH_MDC` | that signal, on that pin if you name one |
 | `adc:4`, `pwm:3`, `gpio:5` | a count of interchangeable pins |
 | `uart+dma` | also reserve DMA channels (STM32F1 only) |
+| `uart@left`, `seg:24@top` | prefer a side of the package: `left`, `right`, `top`, `bottom` |
+| `seg:24@together com:4@together` | whichever side groups them most |
 | `console=uart` | a name for the group |
 
 SWD is reserved unless you pass `--no-swd`. A pinout never uses a pin, a signal, an EXTI line or a DMA channel twice,
@@ -81,7 +83,7 @@ The first variant is the default. A part that lacks a signal of the variant does
 | | `dcmipp` | `eight` `sixteen` |
 | | `csi` | two lanes |
 | | `pssi` | `eight` `sixteen` |
-| | `seg:N`, `com:N`, `vlcd` | segment LCD |
+| | `seg:N`, `com:N`, `vlcd` | segment LCD; `com:4` is COM0 to COM3 |
 | Audio | `i2s` | `half` `mclk` `duplex` |
 | | `sai` | `slave` `master` |
 | | `dfsdm`, `mdf` | `mic` `slave` |
@@ -207,9 +209,12 @@ stm32pinout plan STM32H743ZGT6 hse sdmmc quadspi:bk1 can can dfsdm pdm spdif com
 ### Battery powered, with a segment LCD and touch
 
 ```bash
-stm32pinout plan STM32L4A6ZGT6 lse seg:24 com:4 vlcd tsc tsc dac:2 comp opamp lptim:encoder \
+stm32pinout plan STM32L4A6ZGT6 lse seg:24@together com:4@together vlcd tsc tsc dac:2 comp opamp lptim:encoder \
     uart=lpuart1 lsco vref swo adc:6
 ```
+
+The LCD asks to be `together`: each side of the package is tried, and the one that bunches its 28 pins most wins,
+here the right. Peripherals that care where they land choose their pins before the rest.
 
 ![L4 battery board](docs/img/l4_lcd.png)
 

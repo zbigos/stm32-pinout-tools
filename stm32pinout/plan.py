@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .db import Part, PartError
 from .dma import load_channels
+from .placement import SIDES, spread
 from .planmodel import Alternative, Model, instance_of
 from .kinds import FIXED, KINDS, POOLS
 from .planrequest import Request, kept, parse, parse_all
@@ -53,6 +54,23 @@ def gather(words: list[str], keep: Path | None, swd: bool) -> list[Request]:
 
 
 def make(data: Path, part: Part, requests: list[Request]) -> Plan:
+    """Solve the requests. Requests marked "together" are tried on each side, and the tightest group wins."""
+    grouped = [r for r in requests if r.side == "together"]
+    if not grouped:
+        return _make(data, part, requests)
+    best: tuple[float, str, Plan] | None = None
+    for side in SIDES:
+        trial = _make(data, part, [replace(r, side=side) if r in grouped else r for r in requests])
+        pins = [c.pin for i, c in trial.solution.places if requests[i] in grouped]
+        score = spread(part, pins)
+        if best is None or score < best[0]:
+            best = score, side, trial
+    assert best
+    best[2].notes.append(f"{', '.join(r.name for r in grouped)}: grouped best towards the {best[1]}")
+    return best[2]
+
+
+def _make(data: Path, part: Part, requests: list[Request]) -> Plan:
     """Solve the requests. Raises PartError with the reason if they can't all be met."""
     model = Model(part)
     channels = load_channels(data, part)

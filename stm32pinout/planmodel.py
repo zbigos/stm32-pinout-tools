@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from .db import Part, PartError, Pin
 from .kinds import FIXED, KINDS, POOLS, claimed
+from .placement import SIDES, distances
 from .planrequest import Request
 from .query import natural, signal_pins
 
@@ -23,6 +24,7 @@ class Alternative:
     claim: str = ""                             # instance no other request may then take
     ordered: bool = False                       # the slots are interchangeable
     dma: list[str] = field(default_factory=list)  # DMA requests needed, e.g. "SPI1_TX"
+    keen: bool = False                          # cares where it lands, so it chooses its pins first
 
 
 def instance_of(signal: str) -> str:
@@ -51,6 +53,7 @@ class Model:
         self.part = part
         self.signals = signal_pins(part)
         self.index = {id(pin): i for i, pin in enumerate(part.pins)}
+        self.away: dict[int, float] = {}            # distance from the side the current request prefers
 
     def candidates(self, signal: str) -> list[Candidate]:
         """Every way to get a signal out, best first."""
@@ -60,9 +63,9 @@ class Model:
             out += [Candidate(self.index[id(pin)], signal, r) for r in remaps]
         return sorted(out, key=self._rank)
 
-    def _rank(self, c: Candidate) -> tuple[int, bool, str, list[object]]:
+    def _rank(self, c: Candidate) -> tuple[int, float, bool, str, list[object]]:
         pin = self.part.pins[c.pin]
-        return penalty(pin), bool(c.remap) and not c.remap.endswith("REMAP0"), c.remap, natural(pin.name)
+        return penalty(pin), self.away.get(c.pin, 0), bool(c.remap) and not c.remap.endswith("REMAP0"), c.remap, natural(pin.name)
 
     def pin_index(self, name: str) -> int:
         """Index of a pin given by port name or package position."""
@@ -71,6 +74,7 @@ class Model:
     def alternatives(self, request: Request) -> list[Alternative]:
         """All ways to meet a request, preferred first. Raises if there is none, saying why."""
         must = {self.pin_index(p) for p in request.pins}
+        self.away = distances(self.part, request.side) if request.side in SIDES else {}
         if request.kind == "signal":
             found = self._single(request)
         elif request.kind in KINDS:
@@ -86,6 +90,10 @@ class Model:
             where = f" on {', '.join(request.pins)}" if request.pins else ""
             what = " ".join(filter(None, [request.instance or request.kind, request.mode, "/".join(request.roles)]))
             raise PartError(f"{request.name}: {self.part.name} has no {what}{where}")
+        if self.away:                            # the instance whose pins are nearest goes first
+            for a in found:
+                a.keen = True
+            found.sort(key=lambda a: sum(min(self.away.get(c.pin, 0) for c in slot) for slot in a.slots))
         return found
 
     def _single(self, request: Request) -> list[Alternative]:
@@ -142,6 +150,8 @@ class Model:
                 ios = [c for c in ios if c.pin in {self.pin_index(p) for p in request.pins}]
                 request.count = max(request.count, len(request.pins))
             return [Alternative([ios] * request.count, ordered=True)]
+        if request.kind == "com":                # not interchangeable: 1/4 duty is COM0 to COM3
+            return [Alternative([self.candidates(f"LCD_COM{n}") for n in range(request.count)])]
         names = sorted((s for s in self.signals if re.fullmatch(POOLS[request.kind], s)), key=natural)
         groups = [""]
         if request.dma:                          # one DMA stream serves one ADC, so take them all from it

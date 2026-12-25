@@ -50,6 +50,8 @@ def facts(part: Part, musts: list[list[int]], requests: list[list[Alternative]],
             dma = [f"dma({keys[k]},[{','.join(str(streams[s]) for s in channels[k])}])" for k in a.dma]
             alts.append(f"alt({peripherals[a.claim] if a.claim else 0},{int(a.ordered)},"
                         f"[{','.join(slots)}],[{','.join(dma)}])")
+        if any(a.keen for a in alternatives):
+            lines.append(f"priority({i}).")
         lines.append(f"request({i},[{','.join(map(str, must))}],[{','.join(alts)}]).")
     head = f"problem({len(requests)},{len(peripherals)})."
     return "\n".join([head, *lines]) + "\n", keys, streams
