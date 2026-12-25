@@ -72,8 +72,8 @@ When something doesn't fit, you see who holds what:
 ```console
 $ stm32pinout plan STM32F103C8T6 spi1+dma usart3+dma
 error: usart3 does not fit with the 2 requests before it. Its options:
-  USART3_TX    PB10  [USART3_REMAP0]  free, but its remap clashes
-  USART3_RX    PB11  [USART3_REMAP0]  free, but its remap clashes
+  USART3_TX    PB10  [USART3_REMAP0]  pin is free
+  USART3_RX    PB11  [USART3_REMAP0]  pin is free
   DMA USART3_TX: DMA1_Channel2 taken by SPI1_RX
   DMA USART3_RX: DMA1_Channel3 taken by SPI1_TX
 ```

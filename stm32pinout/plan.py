@@ -120,8 +120,7 @@ def explain(plan: Plan, alternatives: list[Alternative], channels: dict[str, lis
                     continue
                 shown.add(key)
                 holder = holders.get(c.pin)
-                clash = "free, but its remap clashes" if c.remap else "free, but clashes elsewhere"
-                state = f"taken by {holder[0]} ({holder[1]})" if holder else clash
+                state = f"taken by {holder[0]} ({holder[1]})" if holder else "pin is free"
                 via = f" [{c.remap}]" if c.remap else ""
                 lines.append(f"  {c.signal:12} {pin.port or pin.name:5}{via}  {state}")
     users = {channel: name for name, channel in plan.solution.dma.items()}
