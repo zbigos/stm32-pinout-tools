@@ -58,6 +58,24 @@ out/pinout.png
 SWD is reserved unless you pass `--no-swd`. A pinout never uses a pin, a signal, an EXTI line or a DMA channel twice,
 and on F1 every peripheral gets one remap setting. Boot, JTAG and oscillator pins are used last.
 
+### Design files
+
+A board can live in a YAML (or JSON) file and be planned again whenever it changes:
+
+```yaml
+name: Greenhouse sensor node
+description: Logs soil moisture and light.
+part: STM32F103C8T6
+swd: true                       # the default; false leaves the debug pins to you
+pins:                           # name: request, written as on the command line
+  usb: usb
+  log: uart+dma
+  probes: adc:2@left
+```
+
+The names label the pins in the CSV and the picture. `stm32pinout design board.yaml` takes the same `--keep` and
+`--out` as `plan`, and further requests after the file name are added to it.
+
 ### What you can ask for
 
 The first variant is the default. A part that lacks a signal of the variant doesn't qualify.
@@ -130,113 +148,197 @@ facts, and the same input always gives the same pinout.
 
 ## Examples
 
-Each one is the command and the unedited picture it draws. The CSV lands next to it.
+Each board is a [design file](examples/designs). The picture under it is what the command draws, and the CSV lands
+next to it.
 
-### STM32F4 with both DACs
+### Portable music player
 
-Two analog outputs, USB, a UART, I2C, SPI and two PWMs on an F407.
-
-```bash
-stm32pinout plan STM32F407VGT6 hse usb dac:2 uart i2c spi pwm:2
-```
-
-The DACs only exist on PA4 and PA5. PA5 is also the usual SPI1 clock, so the planner moves SPI1_SCK to PB3 and reminds
-you that PB3 is a JTAG pin out of reset.
-
-![F407 with two DAC outputs](docs/img/f407_dac.png)
-
-Ask for a third and it says so: `dac: only 2 of 3 fit next to what was asked before it`. For the 48 MHz USB clock, see
-[clock tree](#clock-tree).
-
-### Motor board with some pins already decided
-
-The three PWM outputs and the console are already routed, so they are pinned. CAN, ADC inputs and GPIOs go wherever
-they fit.
+Plays files off an SD card: a parallel RGB screen with its framebuffer in SDRAM, an external audio DAC on SAI
+with I2C control, buttons along the left edge, USB for copying music and SWO for profiling the decoder.
 
 ```bash
-stm32pinout plan STM32F407VGT6 hse can console=uart@PA9,PA10 \
-    pwm=TIM1_CH1@PE9 pwm=TIM1_CH2@PE11 pwm=TIM1_CH3@PE13 adc:3 gpio:4
+stm32pinout design examples/designs/music_player.yaml        # STM32F429ZIT6
 ```
 
-![F407 motor board](docs/img/f407_motor.png)
+![Portable music player](docs/img/designs/music_player.png)
 
-### STM32F103 sensor node with DMA
+### USB synthesiser voice
+
+A small synth module: MIDI over USB or DIN, stereo out of both DACs, an OLED for the patch name, patches in SPI
+flash and two dimmed LEDs.
 
 ```bash
-stm32pinout plan STM32F103C8T6 hse usb uart+dma i2c spi+dma adc:2 exti:2
+stm32pinout design examples/designs/synth.yaml        # STM32F407VGT6
 ```
 
-The planner reports which DMA channel each request takes: SPI1 on channels 2 and 3, USART1 on 4 and 5.
+![USB synthesiser voice](docs/img/designs/synth.png)
 
-![F103 sensor node](docs/img/f103_sensor.png)
+### 3D printer mainboard
 
-### Ethernet, SRAM, SD card and two CAN buses
+Talks to the toolhead over CAN: a heater and two fans on PWM, three thermistors, endstops and a probe. The
+console and PWM pins were routed first, so they are pinned; the analog and switch inputs go towards their
+connectors on the left.
 
 ```bash
-stm32pinout plan STM32F407ZGT6 hse lse eth fmc:sram8 sdio usb can can uart uart:flow spi i2c rtc wkup
+stm32pinout design examples/designs/printer.yaml        # STM32F407VGT6
 ```
 
-![F407 network board](docs/img/f407_net.png)
+![3D printer mainboard](docs/img/designs/printer.png)
 
-### Parallel display, SDRAM and audio
+### Greenhouse sensor node
+
+Logs soil moisture and light, reads an I2C climate sensor, streams to an SPI radio with DMA and takes a USB
+cable for setup. The two interrupt lines wake it on a door switch and a rain sensor.
 
 ```bash
-stm32pinout plan STM32F429ZIT6 hse ltdc:rgb565 fmc:sdram16 sai:master i2c:smbus uart swo
+stm32pinout design examples/designs/greenhouse.yaml        # STM32F103C8T6
 ```
 
-![F429 display board](docs/img/f429_display.png)
+![Greenhouse sensor node](docs/img/designs/greenhouse.png)
 
-A MIPI display on an F469, with 32 bit SDRAM and boot flash:
+### Industrial protocol gateway
+
+A DIN rail box that bridges two CAN buses and serial devices to Ethernet: packet buffers in external SRAM,
+configuration on SD card, a battery backed clock and a tamper switch on the lid.
 
 ```bash
-stm32pinout plan STM32F469NIH6 hse dsi:lanes fmc:sdram32 quadspi sai uart audioclk gpio:4 exti:2 ETH_MDC
+stm32pinout design examples/designs/gateway.yaml        # STM32F407ZGT6
 ```
 
-### Camera and high speed USB
+![Industrial protocol gateway](docs/img/designs/gateway.png)
+
+### Boat instrument panel
+
+A MIPI touch display showing engine and navigation data, with a 32 bit SDRAM framebuffer, assets in quad SPI
+flash, warning chimes, buttons and alarm inputs along the bottom edge, and NMEA on a serial port and on CAN.
 
 ```bash
-stm32pinout plan STM32F407ZGT6 hse dcmi i2s:mclk i2c usb sdio uart mco
-stm32pinout plan STM32F429ZIT6 hse ulpi uart sdio i2s
+stm32pinout design examples/designs/dashboard.yaml        # STM32F469NIH6
 ```
 
-### Mixed signal on an H7
+![Boat instrument panel](docs/img/designs/dashboard.png)
+
+### Video doorbell
+
+A camera on the parallel port clocked from MCO, a microphone and speaker on I2S, clips on SD card and a Wi-Fi
+module on a UART.
 
 ```bash
-stm32pinout plan STM32H743ZGT6 hse sdmmc quadspi:bk1 can can dfsdm pdm spdif comp comp \
-    opamp:follower swpmi cec mdios hrtim hrtim lptim mco pvd sync tamper
+stm32pinout design examples/designs/doorbell.yaml        # STM32F407ZGT6
 ```
 
-### Battery powered, with a segment LCD and touch
+![Video doorbell](docs/img/designs/doorbell.png)
+
+### Field audio recorder
+
+Records to SD card from an I2S converter and hands the files to a laptop over high speed USB through an
+external PHY.
 
 ```bash
-stm32pinout plan STM32L4A6ZGT6 lse seg:24@together com:4@together vlcd tsc tsc dac:2 comp opamp lptim:encoder \
-    uart=lpuart1 lsco vref swo adc:6
+stm32pinout design examples/designs/recorder.yaml        # STM32F429ZIT6
 ```
 
-The LCD asks to be `together`: each side of the package is tried, and the one that bunches its 28 pins most wins,
-here the right. Peripherals that care where they land choose their pins before the rest.
+![Field audio recorder](docs/img/designs/recorder.png)
 
-![L4 battery board](docs/img/l4_lcd.png)
+### Soundbar
 
-### Three phase motor controller
+Takes SPDIF from the TV, plays through a codec on SAI clocked by an external audio oscillator, and listens with a
+PDM microphone for room calibration. HDMI-CEC follows the TV's volume buttons.
 
 ```bash
-stm32pinout plan STM32G474QET6 hse bridge:three encoder pwm:2 ucpd quadspi:dual can adc:4 ir trace:one
+stm32pinout design examples/designs/soundbar.yaml        # STM32H743ZGT6
 ```
 
-### Newer families
+![Soundbar](docs/img/designs/soundbar.png)
+
+### Rack mounted data acquisition card
+
+Samples through isolated sigma-delta modulators, trips on comparators, buffers one input with the op-amp and
+drives test pulses from the high resolution timers. It logs to SD card and flash, reports over two CAN buses, and
+the chassis reads its status over MDIO.
 
 ```bash
-stm32pinout plan STM32U575ZGT6 hse ospi:octal ospi:quad pssi mdf ucpd sdmmc usb tsc tamper:2
-stm32pinout plan STM32H563ZGT6 hse i3c eth:rmii fmc:psram usb uart i2s spi:ready
-stm32pinout plan STM32N657X0HxQ hse eth:rgmii ltdc ospi dcmipp csi i3c mdf
+stm32pinout design examples/designs/daq.yaml        # STM32H743ZGT6
 ```
 
-### JTAG and trace
+![Rack mounted data acquisition card](docs/img/designs/daq.png)
+
+### Battery powered thermostat
+
+Runs for years on two cells: segment LCD, two touch keys, an analog front end for the temperature sensor and
+valve, and a low power UART to the radio. The LCD asks to be grouped on whichever side works best.
 
 ```bash
-stm32pinout plan STM32F407VGT6 hse encoder bridge:half trace jtag --no-swd
+stm32pinout design examples/designs/thermostat.yaml        # STM32L4A6ZGT6
 ```
+
+![Battery powered thermostat](docs/img/designs/thermostat.png)
+
+### Handheld payment terminal
+
+Reads contact cards on a smartcard UART, talks to the secure SIM of its NFC front end over single wire protocol,
+scans a keypad on the right edge, prints to an infrared receipt printer and reports to the till over USB.
+
+```bash
+stm32pinout design examples/designs/payment.yaml        # STM32L4A6ZGT6
+```
+
+![Handheld payment terminal](docs/img/designs/payment.png)
+
+### E-bike motor controller
+
+Three half bridges with a break input, the motor's encoder, current and voltage sensing, USB-C power
+negotiation and a CAN link to the handlebar display. Gate signals on one side, analog on the other.
+
+```bash
+stm32pinout design examples/designs/ebike.yaml        # STM32G474QET6
+```
+
+![E-bike motor controller](docs/img/designs/ebike.png)
+
+### Machine condition monitor
+
+Bolted to a motor or gearbox: a parallel sensor front end buffering into PSRAM, a digital microphone for
+bearing noise, records on flash and SD card, USB-C power, a touch button and tamper switches on the housing.
+
+```bash
+stm32pinout design examples/designs/monitor.yaml        # STM32U575ZGT6
+```
+
+![Machine condition monitor](docs/img/designs/monitor.png)
+
+### Building automation controller
+
+Sits in a cabinet: sensors on I3C, Ethernet to the building network, PSRAM for history, USB for
+commissioning, a service UART and audio for announcements.
+
+```bash
+stm32pinout design examples/designs/building.yaml        # STM32H563ZGT6
+```
+
+![Building automation controller](docs/img/designs/building.png)
+
+### Smart camera
+
+Runs a network on two cameras, a MIPI one and a parallel thermal sensor, shows the result on a screen and ships
+events over gigabit Ethernet.
+
+```bash
+stm32pinout design examples/designs/smart_camera.yaml        # STM32N657X0HxQ
+```
+
+![Smart camera](docs/img/designs/smart_camera.png)
+
+### Robot wheel controller on the bench
+
+One wheel of a robot during firmware work: encoder in, a half bridge out, and the full JTAG and trace port for
+profiling the control loop.
+
+```bash
+stm32pinout design examples/designs/robot_bench.yaml        # STM32F407VGT6
+```
+
+![Robot wheel controller on the bench](docs/img/designs/robot_bench.png)
 
 ## Asking about a chip
 

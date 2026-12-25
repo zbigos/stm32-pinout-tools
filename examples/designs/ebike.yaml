@@ -1,0 +1,16 @@
+name: E-bike motor controller
+description: |
+  Three half bridges with a break input, the motor's encoder, current and voltage sensing, USB-C power
+  negotiation and a CAN link to the handlebar display. Gate signals on one side, analog on the other.
+part: STM32G474QET6
+pins:
+  crystal: hse
+  gates: bridge:three@bottom
+  motor_encoder: encoder
+  lights: pwm:2
+  usb_c: ucpd
+  log_flash: quadspi:dual
+  handlebar: can
+  sensing: adc:4@left
+  beeper: pwm
+  trace_port: trace:one

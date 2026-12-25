@@ -1,0 +1,21 @@
+name: Battery powered thermostat
+description: |
+  Runs for years on two cells: segment LCD, two touch keys, an analog front end for the temperature sensor and
+  valve, and a low power UART to the radio. The LCD asks to be grouped on whichever side works best.
+part: STM32L4A6ZGT6
+pins:
+  clock_crystal: lse
+  segments: seg:24@together
+  commons: com:4@together
+  lcd_supply: vlcd
+  key_up: tsc
+  key_down: tsc
+  valve: dac:2
+  temperature_alarm: comp
+  sensor_amp: opamp
+  dial: lptim:encoder
+  radio: lpuart1
+  radio_clock: lsco
+  reference: vref
+  trace_out: swo
+  analog: adc:6

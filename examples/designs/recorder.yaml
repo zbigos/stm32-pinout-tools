@@ -1,0 +1,11 @@
+name: Field audio recorder
+description: |
+  Records to SD card from an I2S converter and hands the files to a laptop over high speed USB through an
+  external PHY.
+part: STM32F429ZIT6
+pins:
+  crystal: hse
+  usb_phy: ulpi
+  console: uart
+  card: sdio
+  converter: i2s

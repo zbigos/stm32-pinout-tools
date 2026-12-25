@@ -39,9 +39,9 @@ def _data(width: int) -> str:
 
 
 def _fmc() -> Kind:
-    """Parallel memories and 8080-style displays."""
+    """Parallel memories and 8080-style displays. SDRAM has two banks, each with its own {bank} enables."""
     strobes, lanes = "NE[1-4] NOE NWE", "~NBL0 ~NBL1"
-    sdram = f"{_data(16)} {_bits('A', 0, 11)} ~BA0 BA1|BA0 SDCLK SDCKE[01] SDNE[01] SDNRAS SDNCAS SDNWE NBL0 NBL1"
+    sdram = f"{_data(16)} {_bits('A', 0, 11)} ~BA0 BA1|BA0 SDCLK SDCKE{{bank}} SDNE{{bank}} SDNRAS SDNCAS SDNWE NBL0 NBL1"
     nand = "NCE[234]? CLE|A16 ALE|A17 NOE NWE ~NWAIT"
     return _kind("FSMC|FMC", sram16=f"{_data(16)} {_bits('A', 0, 17)} {strobes} {lanes}",
                  sram8=f"{_data(8)} {_bits('A', 0, 18)} {strobes}",
@@ -70,7 +70,7 @@ def _rgb(low_rb: int, low_g: int) -> str:
 
 KINDS: dict[str, Kind] = {
     "uart": _kind(r"(LPUART|USART|UART)\d*", tx_rx="TX RX", flow="TX RX CTS RTS", sync="TX RX CK",
-                  rs485="TX RX DE", smartcard="TX CK NSS"),
+                  rs485="TX RX DE", smartcard="TX CK"),
     "spi": _kind(r"SPI\d*", three_wire="SCK MISO MOSI", nss="SCK MISO MOSI NSS", ready="SCK MISO MOSI NSS RDY"),
     "i2c": _kind(r"(FMP)?I2C\d*", i2c="SCL SDA", smbus="SCL SDA SMBA"),
     "i3c": _kind(r"I3C\d*", i3c="SCL SDA"),

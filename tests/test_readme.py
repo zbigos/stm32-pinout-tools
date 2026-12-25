@@ -2,23 +2,32 @@
 import re
 from pathlib import Path
 
+from stm32pinout.design import Design, load
 from stm32pinout.kinds import FIXED, KINDS, POOLS
 from stm32pinout.planrequest import parse
 
 README = Path(__file__).parent.parent / "README.md"
+DESIGNS = README.parent / "examples" / "designs"
 
 
-def commands() -> list[str]:
-    """Arguments of every `stm32pinout plan` in the README."""
-    text = README.read_text().replace("\\\n", " ")
-    return [word for line in re.findall(r"stm32pinout plan \S+ (.+)", text)
-            for word in line.split("#")[0].split() if not word.startswith(("-", "examples/"))]
+def designs() -> list[Design]:
+    """The example boards."""
+    return [load(path) for path in sorted(DESIGNS.glob("*.yaml"))]
 
 
 def test_every_kind_has_an_example() -> None:
     """Named peripherals, counted pins and fixed pins alike. SWD is in every plan without being asked for."""
-    used = {parse(word).kind for word in commands()}
+    used = {parse(word).kind for design in designs() for word in design.words}
     assert set(KINDS) | set(POOLS) | set(FIXED) - {"swd"} <= used
+
+
+def test_every_design_is_in_the_readme() -> None:
+    """With its description as written in the file."""
+    text = README.read_text()
+    assert designs()
+    for path in DESIGNS.glob("*.yaml"):
+        assert f"examples/designs/{path.name}" in text
+        assert load(path).description in text
 
 
 def test_variants_in_the_table_exist() -> None:

@@ -132,12 +132,14 @@ class Model:
         for name in sorted(instances, key=_order):
             if request.instance and request.instance not in (name, name.rsplit("_", 1)[0]):
                 continue
-            slots = []
-            for role in roles:
-                signals = [s for r, s in instances[name].items() if re.fullmatch(role.lstrip("~"), r)]
-                if signals or not role.startswith("~"):
-                    slots.append(sorted((c for s in signals for c in self.candidates(s)), key=self._rank))
-            out.append(Alternative(slots, claim=claimed(request.kind, name), dma=_dma(request, name, roles)))
+            banks = ("0", "1") if any("{bank}" in role for role in roles) else ("",)
+            for bank in banks:                  # clock enable and chip select have to be of one bank
+                slots = []
+                for role in (r.replace("{bank}", bank) for r in roles):
+                    signals = [s for r, s in instances[name].items() if re.fullmatch(role.lstrip("~"), r)]
+                    if signals or not role.startswith("~"):
+                        slots.append(sorted((c for s in signals for c in self.candidates(s)), key=self._rank))
+                out.append(Alternative(slots, claim=claimed(request.kind, name), dma=_dma(request, name, roles)))
         return out
 
     def _pool(self, request: Request) -> list[Alternative]:

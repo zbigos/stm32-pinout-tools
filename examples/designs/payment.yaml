@@ -1,0 +1,14 @@
+name: Handheld payment terminal
+description: |
+  Reads contact cards on a smartcard UART, talks to the secure SIM of its NFC front end over single wire protocol,
+  scans a keypad on the right edge, prints to an infrared receipt printer and reports to the till over USB.
+part: STM32L4A6ZGT6
+pins:
+  clock_crystal: lse
+  card_slot: uart:smartcard
+  sim: swpmi
+  keypad: gpio:7@right
+  card_present: exti:1
+  usb: usb
+  printer: ir
+  beeper: pwm

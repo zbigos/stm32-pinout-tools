@@ -1,0 +1,14 @@
+name: Building automation controller
+description: |
+  Sits in a cabinet: sensors on I3C, Ethernet to the building network, PSRAM for history, USB for
+  commissioning, a service UART and audio for announcements.
+part: STM32H563ZGT6
+pins:
+  crystal: hse
+  sensors: i3c
+  ethernet: eth:rmii
+  history: fmc:psram
+  usb: usb
+  service: uart
+  audio: i2s
+  adc_link: spi:ready

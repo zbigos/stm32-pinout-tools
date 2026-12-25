@@ -1,0 +1,14 @@
+name: Smart camera
+description: |
+  Runs a network on two cameras, a MIPI one and a parallel thermal sensor, shows the result on a screen and ships
+  events over gigabit Ethernet.
+part: STM32N657X0HxQ
+pins:
+  crystal: hse
+  ethernet: eth:rgmii
+  screen: ltdc
+  memory: ospi
+  thermal_camera: dcmipp
+  camera: csi
+  sensors: i3c
+  mic: mdf

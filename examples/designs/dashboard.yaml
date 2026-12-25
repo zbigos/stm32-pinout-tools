@@ -1,0 +1,16 @@
+name: Boat instrument panel
+description: |
+  A MIPI touch display showing engine and navigation data, with a 32 bit SDRAM framebuffer, assets in quad SPI
+  flash, warning chimes, buttons and alarm inputs along the bottom edge, and NMEA on a serial port and on CAN.
+part: STM32F469NIH6
+pins:
+  crystal: hse
+  display: dsi:lanes
+  sdram: fmc:sdram32
+  assets: quadspi
+  chime: sai
+  nmea: uart
+  audio_clock: audioclk
+  buttons: gpio:4@bottom
+  alarms: exti:2@bottom
+  nmea2000: can

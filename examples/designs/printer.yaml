@@ -1,0 +1,15 @@
+name: 3D printer mainboard
+description: |
+  Talks to the toolhead over CAN: a heater and two fans on PWM, three thermistors, endstops and a probe. The
+  console and PWM pins were routed first, so they are pinned; the analog and switch inputs go towards their
+  connectors on the left.
+part: STM32F407VGT6
+pins:
+  crystal: hse
+  bus: can
+  console: uart@PA9,PA10
+  heater: TIM1_CH1@PE9
+  part_fan: TIM1_CH2@PE11
+  hotend_fan: TIM1_CH3@PE13
+  thermistors: adc:3@left
+  endstops: gpio:4@left

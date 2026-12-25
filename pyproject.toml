@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "Query, draw and clock STM32 pinouts from a local STM32CubeMX database"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["matplotlib"]
+dependencies = ["matplotlib", "pyyaml"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "types-PyYAML"]
 
 [project.scripts]
 stm32pinout = "stm32pinout.cli:main"

@@ -1,0 +1,12 @@
+name: Robot wheel controller on the bench
+description: |
+  One wheel of a robot during firmware work: encoder in, a half bridge out, and the full JTAG and trace port for
+  profiling the control loop.
+part: STM32F407VGT6
+swd: false              # the jtag entry takes these pins itself
+pins:
+  crystal: hse
+  wheel_encoder: encoder
+  motor: bridge:half@right
+  trace_port: trace
+  debug_port: jtag

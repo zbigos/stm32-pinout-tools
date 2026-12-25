@@ -2,16 +2,27 @@
 import argparse
 from pathlib import Path
 
-from .db import Part, PartError
+from .db import Part, PartError, load_part
+from .design import load
 from .plan import gather, make, write_csv
+from .query import resolve
 
 
 def add_plan(parser: argparse.ArgumentParser) -> None:
-    """Declare the arguments of the plan command."""
+    """Declare the arguments of the plan and design commands."""
     parser.add_argument("want", nargs="*", help="uart, spi2+dma, adc:4, uart@PA9,PA10, USART1_TX@PB6, ...")
     parser.add_argument("--keep", type=Path, help="pinout CSV to check and keep as it is")
     parser.add_argument("--no-swd", action="store_true", help="don't reserve the debug pins")
     parser.add_argument("--out", type=Path, default=Path("out"))
+
+
+def design_args(data: Path, args: argparse.Namespace) -> None:
+    """Turn a design file into the arguments of plan."""
+    design = load(args.file)
+    args.title, args.want = design.name, [*design.words, *args.want]
+    args.no_swd = args.no_swd or not design.swd
+    name = resolve(data, design.part)
+    run_plan(data, load_part(data, name), args)
 
 
 def run_plan(data: Path, part: Part, args: argparse.Namespace) -> None:
@@ -26,5 +37,6 @@ def run_plan(data: Path, part: Part, args: argparse.Namespace) -> None:
     write_csv(plan, args.out / "pinout.csv")
     from .cli import read_assignments                  # cli imports this module
     from .render import draw                           # matplotlib is slow to import
-    draw(part, args.out / "pinout", *read_assignments(part, args.out / "pinout.csv"))
+    draw(part, args.out / "pinout", *read_assignments(part, args.out / "pinout.csv"),
+         title=getattr(args, "title", ""))
     print(f"{args.out}/pinout.csv\n{args.out}/pinout.png")

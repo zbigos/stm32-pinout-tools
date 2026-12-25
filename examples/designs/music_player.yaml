@@ -1,0 +1,16 @@
+name: Portable music player
+description: |
+  Plays files off an SD card: a parallel RGB screen with its framebuffer in SDRAM, an external audio DAC on SAI
+  with I2C control, buttons along the left edge, USB for copying music and SWO for profiling the decoder.
+part: STM32F429ZIT6
+pins:
+  crystal: hse
+  screen: ltdc:rgb565
+  sdram: fmc:sdram16
+  card: sdio
+  audio: sai:master
+  codec_control: i2c
+  debug: uart
+  trace_out: swo
+  buttons: gpio:5@left
+  usb: usb

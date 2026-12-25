@@ -57,7 +57,7 @@ def kind(spot: Spot) -> str:
 
 
 def draw(part: Part, path: Path, assignments: Assignments | None = None,
-         locked: frozenset[str] = frozenset()) -> None:
+         locked: frozenset[str] = frozenset(), title: str = "") -> None:
     """Write path.png and path.pdf."""
     assignments = assignments or {}
     plan = layout(part)
@@ -69,7 +69,8 @@ def draw(part: Part, path: Path, assignments: Assignments | None = None,
     width, height = plan.cols + 1 + 2 * margin, plan.rows + 1 + 2 * margin
     fig, ax = plt.subplots(figsize=(width * scale + 1, height * scale + 1))
     ax.set(xlim=(-margin, plan.cols + 1 + margin), ylim=(plan.rows + 1 + margin, -margin), aspect="equal")
-    ax.set_title(f"{part.name}\n{part.package}, top view", fontsize=11)
+    heading = f"{title}\n" if title else ""
+    ax.set_title(f"{heading}{part.name}\n{part.package}, top view", fontsize=11)
     if grid:
         _grid_axes(ax, plan)
     else:

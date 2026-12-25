@@ -1,0 +1,20 @@
+name: Industrial protocol gateway
+description: |
+  A DIN rail box that bridges two CAN buses and serial devices to Ethernet: packet buffers in external SRAM,
+  configuration on SD card, a battery backed clock and a tamper switch on the lid.
+part: STM32F407ZGT6
+pins:
+  crystal: hse
+  clock_crystal: lse
+  ethernet: eth
+  buffers: fmc:sram8
+  sd: sdio
+  usb: usb
+  can_a: can
+  can_b: can
+  console: uart
+  modbus: uart:flow
+  expansion_spi: spi
+  sensors: i2c
+  rtc_out: rtc
+  wake: wkup

@@ -1,0 +1,13 @@
+name: Greenhouse sensor node
+description: |
+  Logs soil moisture and light, reads an I2C climate sensor, streams to an SPI radio with DMA and takes a USB
+  cable for setup. The two interrupt lines wake it on a door switch and a rain sensor.
+part: STM32F103C8T6
+pins:
+  crystal: hse
+  usb: usb
+  log: uart+dma
+  climate: i2c
+  radio: spi+dma
+  probes: adc:2
+  wake: exti:2

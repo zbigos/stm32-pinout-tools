@@ -1,0 +1,13 @@
+name: USB synthesiser voice
+description: |
+  A small synth module: MIDI over USB or DIN, stereo out of both DACs, an OLED for the patch name, patches in SPI
+  flash and two dimmed LEDs.
+part: STM32F407VGT6
+pins:
+  crystal: hse
+  usb: usb
+  audio_out: dac:2
+  din_midi: uart@right
+  oled: i2c
+  flash: spi
+  leds: pwm:2

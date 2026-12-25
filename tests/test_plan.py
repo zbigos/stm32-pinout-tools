@@ -118,3 +118,15 @@ def test_commons_are_taken_in_order() -> None:
     part = Part("TEST", "F1", "LQFP32", "", "", {}, pins)
     slots = Model(part).alternatives(parse("com:4"))[0].slots
     assert [s[0].signal for s in slots] == [f"LCD_COM{n}" for n in range(4)]
+
+
+def test_sdram_enables_come_from_one_bank() -> None:
+    """SDCKE0 goes with SDNE0; mixing the banks would not work on a board."""
+    names = [f"FMC_{n}" for n in [*(f"D{i}" for i in range(16)), *(f"A{i}" for i in range(12)), "BA0", "BA1", "SDCLK",
+                                 "SDCKE0", "SDCKE1", "SDNE0", "SDNE1", "SDNRAS", "SDNCAS", "SDNWE", "NBL0", "NBL1"]]
+    pins = [Pin(position=str(n), name=f"PA{n}", type="I/O", signals=[s]) for n, s in enumerate(names)]
+    part = Part("TEST", "F4", "LQFP100", "", "", {}, pins)
+    found = Model(part).alternatives(parse("fmc:sdram16"))
+    used = [{slot[0].signal for slot in a.slots} for a in found]
+    assert [sorted(s for s in u if s.startswith(("FMC_SDCKE", "FMC_SDNE"))) for u in used] == [
+        ["FMC_SDCKE0", "FMC_SDNE0"], ["FMC_SDCKE1", "FMC_SDNE1"]]

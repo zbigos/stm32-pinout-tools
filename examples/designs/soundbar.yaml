@@ -1,0 +1,13 @@
+name: Soundbar
+description: |
+  Takes SPDIF from the TV, plays through a codec on SAI clocked by an external audio oscillator, and listens with a
+  PDM microphone for room calibration. HDMI-CEC follows the TV's volume buttons.
+part: STM32H743ZGT6
+pins:
+  crystal: hse
+  spdif_in: spdif
+  codec: sai
+  codec_control: i2c
+  audio_clock: audioclk
+  room_mic: pdm
+  hdmi_cec: cec

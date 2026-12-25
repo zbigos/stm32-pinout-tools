@@ -1,0 +1,24 @@
+name: Rack mounted data acquisition card
+description: |
+  Samples through isolated sigma-delta modulators, trips on comparators, buffers one input with the op-amp and
+  drives test pulses from the high resolution timers. It logs to SD card and flash, reports over two CAN buses, and
+  the chassis reads its status over MDIO.
+part: STM32H743ZGT6
+pins:
+  crystal: hse
+  card: sdmmc
+  flash: quadspi:bk1
+  can_a: can
+  can_b: can
+  isolated_adc: dfsdm
+  trip_high: comp
+  trip_low: comp
+  buffer: opamp:follower
+  chassis: mdios
+  pulse_a: hrtim
+  pulse_b: hrtim
+  event_counter: lptim
+  clock_out: mco
+  supply_monitor: pvd
+  clock_reference: sync
+  seal: tamper

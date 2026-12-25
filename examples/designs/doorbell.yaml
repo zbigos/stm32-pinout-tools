@@ -1,0 +1,14 @@
+name: Video doorbell
+description: |
+  A camera on the parallel port clocked from MCO, a microphone and speaker on I2S, clips on SD card and a Wi-Fi
+  module on a UART.
+part: STM32F407ZGT6
+pins:
+  crystal: hse
+  camera: dcmi
+  audio: i2s:mclk
+  camera_control: i2c
+  usb: usb
+  card: sdio
+  wifi: uart
+  camera_clock: mco

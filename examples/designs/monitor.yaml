@@ -1,0 +1,16 @@
+name: Machine condition monitor
+description: |
+  Bolted to a motor or gearbox: a parallel sensor front end buffering into PSRAM, a digital microphone for
+  bearing noise, records on flash and SD card, USB-C power, a touch button and tamper switches on the housing.
+part: STM32U575ZGT6
+pins:
+  crystal: hse
+  ram: ospi:octal
+  flash: ospi:quad
+  frontend: pssi
+  mic: mdf
+  usb_c: ucpd
+  card: sdmmc
+  usb: usb
+  button: tsc
+  housing: tamper:2
