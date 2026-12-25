@@ -22,12 +22,14 @@ def test_every_kind_has_an_example() -> None:
 
 
 def test_every_design_is_in_the_readme() -> None:
-    """With its description as written in the file."""
+    """With its description, part and pins as written in the file."""
     text = README.read_text()
     assert designs()
     for path in DESIGNS.glob("*.yaml"):
         assert f"examples/designs/{path.name}" in text
         assert load(path).description in text
+        source = path.read_text()
+        assert f"```yaml\n{source[source.index(chr(10) + 'part:') + 1:].rstrip()}\n```" in text, path.name
 
 
 def test_variants_in_the_table_exist() -> None:

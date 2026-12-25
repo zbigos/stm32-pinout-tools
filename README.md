@@ -148,16 +148,31 @@ facts, and the same input always gives the same pinout.
 
 ## Examples
 
-Each board is a [design file](examples/designs). The picture under it is what the command draws, and the CSV lands
-next to it.
+Each board is a [design file](examples/designs), shown here from `part` down (its name and description are the
+heading and text above it). The picture is what the command draws, and the CSV lands next to it.
 
 ### Portable music player
 
 Plays files off an SD card: a parallel RGB screen with its framebuffer in SDRAM, an external audio DAC on SAI
 with I2C control, buttons along the left edge, USB for copying music and SWO for profiling the decoder.
 
+```yaml
+part: STM32F429ZIT6
+pins:
+  crystal: hse
+  screen: ltdc:rgb565
+  sdram: fmc:sdram16
+  card: sdio
+  audio: sai:master
+  codec_control: i2c
+  debug: uart
+  trace_out: swo
+  buttons: gpio:5@left
+  usb: usb
+```
+
 ```bash
-stm32pinout design examples/designs/music_player.yaml        # STM32F429ZIT6
+stm32pinout design examples/designs/music_player.yaml
 ```
 
 ![Portable music player](docs/img/designs/music_player.png)
@@ -167,8 +182,20 @@ stm32pinout design examples/designs/music_player.yaml        # STM32F429ZIT6
 A small synth module: MIDI over USB or DIN, stereo out of both DACs, an OLED for the patch name, patches in SPI
 flash and two dimmed LEDs.
 
+```yaml
+part: STM32F407VGT6
+pins:
+  crystal: hse
+  usb: usb
+  audio_out: dac:2
+  din_midi: uart@right
+  oled: i2c
+  flash: spi
+  leds: pwm:2
+```
+
 ```bash
-stm32pinout design examples/designs/synth.yaml        # STM32F407VGT6
+stm32pinout design examples/designs/synth.yaml
 ```
 
 ![USB synthesiser voice](docs/img/designs/synth.png)
@@ -179,8 +206,21 @@ Talks to the toolhead over CAN: a heater and two fans on PWM, three thermistors,
 console and PWM pins were routed first, so they are pinned; the analog and switch inputs go towards their
 connectors on the left.
 
+```yaml
+part: STM32F407VGT6
+pins:
+  crystal: hse
+  bus: can
+  console: uart@PA9,PA10
+  heater: TIM1_CH1@PE9
+  part_fan: TIM1_CH2@PE11
+  hotend_fan: TIM1_CH3@PE13
+  thermistors: adc:3@left
+  endstops: gpio:4@left
+```
+
 ```bash
-stm32pinout design examples/designs/printer.yaml        # STM32F407VGT6
+stm32pinout design examples/designs/printer.yaml
 ```
 
 ![3D printer mainboard](docs/img/designs/printer.png)
@@ -190,8 +230,20 @@ stm32pinout design examples/designs/printer.yaml        # STM32F407VGT6
 Logs soil moisture and light, reads an I2C climate sensor, streams to an SPI radio with DMA and takes a USB
 cable for setup. The two interrupt lines wake it on a door switch and a rain sensor.
 
+```yaml
+part: STM32F103C8T6
+pins:
+  crystal: hse
+  usb: usb
+  log: uart+dma
+  climate: i2c
+  radio: spi+dma
+  probes: adc:2
+  wake: exti:2
+```
+
 ```bash
-stm32pinout design examples/designs/greenhouse.yaml        # STM32F103C8T6
+stm32pinout design examples/designs/greenhouse.yaml
 ```
 
 ![Greenhouse sensor node](docs/img/designs/greenhouse.png)
@@ -201,8 +253,27 @@ stm32pinout design examples/designs/greenhouse.yaml        # STM32F103C8T6
 A DIN rail box that bridges two CAN buses and serial devices to Ethernet: packet buffers in external SRAM,
 configuration on SD card, a battery backed clock and a tamper switch on the lid.
 
+```yaml
+part: STM32F407ZGT6
+pins:
+  crystal: hse
+  clock_crystal: lse
+  ethernet: eth
+  buffers: fmc:sram8
+  sd: sdio
+  usb: usb
+  can_a: can
+  can_b: can
+  console: uart
+  modbus: uart:flow
+  expansion_spi: spi
+  sensors: i2c
+  rtc_out: rtc
+  wake: wkup
+```
+
 ```bash
-stm32pinout design examples/designs/gateway.yaml        # STM32F407ZGT6
+stm32pinout design examples/designs/gateway.yaml
 ```
 
 ![Industrial protocol gateway](docs/img/designs/gateway.png)
@@ -212,8 +283,23 @@ stm32pinout design examples/designs/gateway.yaml        # STM32F407ZGT6
 A MIPI touch display showing engine and navigation data, with a 32 bit SDRAM framebuffer, assets in quad SPI
 flash, warning chimes, buttons and alarm inputs along the bottom edge, and NMEA on a serial port and on CAN.
 
+```yaml
+part: STM32F469NIH6
+pins:
+  crystal: hse
+  display: dsi:lanes
+  sdram: fmc:sdram32
+  assets: quadspi
+  chime: sai
+  nmea: uart
+  audio_clock: audioclk
+  buttons: gpio:4@bottom
+  alarms: exti:2@bottom
+  nmea2000: can
+```
+
 ```bash
-stm32pinout design examples/designs/dashboard.yaml        # STM32F469NIH6
+stm32pinout design examples/designs/dashboard.yaml
 ```
 
 ![Boat instrument panel](docs/img/designs/dashboard.png)
@@ -223,8 +309,21 @@ stm32pinout design examples/designs/dashboard.yaml        # STM32F469NIH6
 A camera on the parallel port clocked from MCO, a microphone and speaker on I2S, clips on SD card and a Wi-Fi
 module on a UART.
 
+```yaml
+part: STM32F407ZGT6
+pins:
+  crystal: hse
+  camera: dcmi
+  audio: i2s:mclk
+  camera_control: i2c
+  usb: usb
+  card: sdio
+  wifi: uart
+  camera_clock: mco
+```
+
 ```bash
-stm32pinout design examples/designs/doorbell.yaml        # STM32F407ZGT6
+stm32pinout design examples/designs/doorbell.yaml
 ```
 
 ![Video doorbell](docs/img/designs/doorbell.png)
@@ -234,8 +333,18 @@ stm32pinout design examples/designs/doorbell.yaml        # STM32F407ZGT6
 Records to SD card from an I2S converter and hands the files to a laptop over high speed USB through an
 external PHY.
 
+```yaml
+part: STM32F429ZIT6
+pins:
+  crystal: hse
+  usb_phy: ulpi
+  console: uart
+  card: sdio
+  converter: i2s
+```
+
 ```bash
-stm32pinout design examples/designs/recorder.yaml        # STM32F429ZIT6
+stm32pinout design examples/designs/recorder.yaml
 ```
 
 ![Field audio recorder](docs/img/designs/recorder.png)
@@ -245,8 +354,20 @@ stm32pinout design examples/designs/recorder.yaml        # STM32F429ZIT6
 Takes SPDIF from the TV, plays through a codec on SAI clocked by an external audio oscillator, and listens with a
 PDM microphone for room calibration. HDMI-CEC follows the TV's volume buttons.
 
+```yaml
+part: STM32H743ZGT6
+pins:
+  crystal: hse
+  spdif_in: spdif
+  codec: sai
+  codec_control: i2c
+  audio_clock: audioclk
+  room_mic: pdm
+  hdmi_cec: cec
+```
+
 ```bash
-stm32pinout design examples/designs/soundbar.yaml        # STM32H743ZGT6
+stm32pinout design examples/designs/soundbar.yaml
 ```
 
 ![Soundbar](docs/img/designs/soundbar.png)
@@ -257,8 +378,30 @@ Samples through isolated sigma-delta modulators, trips on comparators, buffers o
 drives test pulses from the high resolution timers. It logs to SD card and flash, reports over two CAN buses, and
 the chassis reads its status over MDIO.
 
+```yaml
+part: STM32H743ZGT6
+pins:
+  crystal: hse
+  card: sdmmc
+  flash: quadspi:bk1
+  can_a: can
+  can_b: can
+  isolated_adc: dfsdm
+  trip_high: comp
+  trip_low: comp
+  buffer: opamp:follower
+  chassis: mdios
+  pulse_a: hrtim
+  pulse_b: hrtim
+  event_counter: lptim
+  clock_out: mco
+  supply_monitor: pvd
+  clock_reference: sync
+  seal: tamper
+```
+
 ```bash
-stm32pinout design examples/designs/daq.yaml        # STM32H743ZGT6
+stm32pinout design examples/designs/daq.yaml
 ```
 
 ![Rack mounted data acquisition card](docs/img/designs/daq.png)
@@ -268,8 +411,28 @@ stm32pinout design examples/designs/daq.yaml        # STM32H743ZGT6
 Runs for years on two cells: segment LCD, two touch keys, an analog front end for the temperature sensor and
 valve, and a low power UART to the radio. The LCD asks to be grouped on whichever side works best.
 
+```yaml
+part: STM32L4A6ZGT6
+pins:
+  clock_crystal: lse
+  segments: seg:24@together
+  commons: com:4@together
+  lcd_supply: vlcd
+  key_up: tsc
+  key_down: tsc
+  valve: dac:2
+  temperature_alarm: comp
+  sensor_amp: opamp
+  dial: lptim:encoder
+  radio: lpuart1
+  radio_clock: lsco
+  reference: vref
+  trace_out: swo
+  analog: adc:6
+```
+
 ```bash
-stm32pinout design examples/designs/thermostat.yaml        # STM32L4A6ZGT6
+stm32pinout design examples/designs/thermostat.yaml
 ```
 
 ![Battery powered thermostat](docs/img/designs/thermostat.png)
@@ -279,8 +442,21 @@ stm32pinout design examples/designs/thermostat.yaml        # STM32L4A6ZGT6
 Reads contact cards on a smartcard UART, talks to the secure SIM of its NFC front end over single wire protocol,
 scans a keypad on the right edge, prints to an infrared receipt printer and reports to the till over USB.
 
+```yaml
+part: STM32L4A6ZGT6
+pins:
+  clock_crystal: lse
+  card_slot: uart:smartcard
+  sim: swpmi
+  keypad: gpio:7@right
+  card_present: exti:1
+  usb: usb
+  printer: ir
+  beeper: pwm
+```
+
 ```bash
-stm32pinout design examples/designs/payment.yaml        # STM32L4A6ZGT6
+stm32pinout design examples/designs/payment.yaml
 ```
 
 ![Handheld payment terminal](docs/img/designs/payment.png)
@@ -290,8 +466,23 @@ stm32pinout design examples/designs/payment.yaml        # STM32L4A6ZGT6
 Three half bridges with a break input, the motor's encoder, current and voltage sensing, USB-C power
 negotiation and a CAN link to the handlebar display. Gate signals on one side, analog on the other.
 
+```yaml
+part: STM32G474QET6
+pins:
+  crystal: hse
+  gates: bridge:three@bottom
+  motor_encoder: encoder
+  lights: pwm:2
+  usb_c: ucpd
+  log_flash: quadspi:dual
+  handlebar: can
+  sensing: adc:4@left
+  beeper: pwm
+  trace_port: trace:one
+```
+
 ```bash
-stm32pinout design examples/designs/ebike.yaml        # STM32G474QET6
+stm32pinout design examples/designs/ebike.yaml
 ```
 
 ![E-bike motor controller](docs/img/designs/ebike.png)
@@ -301,8 +492,23 @@ stm32pinout design examples/designs/ebike.yaml        # STM32G474QET6
 Bolted to a motor or gearbox: a parallel sensor front end buffering into PSRAM, a digital microphone for
 bearing noise, records on flash and SD card, USB-C power, a touch button and tamper switches on the housing.
 
+```yaml
+part: STM32U575ZGT6
+pins:
+  crystal: hse
+  ram: ospi:octal
+  flash: ospi:quad
+  frontend: pssi
+  mic: mdf
+  usb_c: ucpd
+  card: sdmmc
+  usb: usb
+  button: tsc
+  housing: tamper:2
+```
+
 ```bash
-stm32pinout design examples/designs/monitor.yaml        # STM32U575ZGT6
+stm32pinout design examples/designs/monitor.yaml
 ```
 
 ![Machine condition monitor](docs/img/designs/monitor.png)
@@ -312,8 +518,21 @@ stm32pinout design examples/designs/monitor.yaml        # STM32U575ZGT6
 Sits in a cabinet: sensors on I3C, Ethernet to the building network, PSRAM for history, USB for
 commissioning, a service UART and audio for announcements.
 
+```yaml
+part: STM32H563ZGT6
+pins:
+  crystal: hse
+  sensors: i3c
+  ethernet: eth:rmii
+  history: fmc:psram
+  usb: usb
+  service: uart
+  audio: i2s
+  adc_link: spi:ready
+```
+
 ```bash
-stm32pinout design examples/designs/building.yaml        # STM32H563ZGT6
+stm32pinout design examples/designs/building.yaml
 ```
 
 ![Building automation controller](docs/img/designs/building.png)
@@ -323,8 +542,21 @@ stm32pinout design examples/designs/building.yaml        # STM32H563ZGT6
 Runs a network on two cameras, a MIPI one and a parallel thermal sensor, shows the result on a screen and ships
 events over gigabit Ethernet.
 
+```yaml
+part: STM32N657X0HxQ
+pins:
+  crystal: hse
+  ethernet: eth:rgmii
+  screen: ltdc
+  memory: ospi
+  thermal_camera: dcmipp
+  camera: csi
+  sensors: i3c
+  mic: mdf
+```
+
 ```bash
-stm32pinout design examples/designs/smart_camera.yaml        # STM32N657X0HxQ
+stm32pinout design examples/designs/smart_camera.yaml
 ```
 
 ![Smart camera](docs/img/designs/smart_camera.png)
@@ -334,8 +566,19 @@ stm32pinout design examples/designs/smart_camera.yaml        # STM32N657X0HxQ
 One wheel of a robot during firmware work: encoder in, a half bridge out, and the full JTAG and trace port for
 profiling the control loop.
 
+```yaml
+part: STM32F407VGT6
+swd: false              # the jtag entry takes these pins itself
+pins:
+  crystal: hse
+  wheel_encoder: encoder
+  motor: bridge:half@right
+  trace_port: trace
+  debug_port: jtag
+```
+
 ```bash
-stm32pinout design examples/designs/robot_bench.yaml        # STM32F407VGT6
+stm32pinout design examples/designs/robot_bench.yaml
 ```
 
 ![Robot wheel controller on the bench](docs/img/designs/robot_bench.png)
