@@ -583,6 +583,24 @@ stm32pinout design examples/designs/robot_bench.yaml
 
 ![Robot wheel controller on the bench](docs/img/designs/robot_bench.png)
 
+## Exporting to STM32CubeMX
+
+```bash
+stm32pinout plan STM32F103C8T6 hse usart1+dma spi1 i2c1 adc:1 pwm:1 can usb gpio:2 --ioc
+```
+
+`--ioc` also writes `out/pinout.ioc`, a project to open in CubeMX. It works with `design` too. Nothing is written
+unless the plan succeeds and every signal can be expressed. Only the **STM32F103** is supported.
+
+The project says what goes on which pin and in which mode, with CubeMX's defaults for the rest. To set in CubeMX:
+
+- `gpio` pins are written as inputs.
+- DMA channels are in normal mode with low priority.
+- Peripheral settings such as baud rate are left alone, and only DMA and system interrupts are enabled.
+- With `usb` and `hse`, the clocks are set for an 8 MHz crystal and 48 MHz. Otherwise they are untouched.
+
+Of the timers, only PWM outputs can be exported.
+
 ## Asking about a chip
 
 Parts can be named by their ordinary part number (`STM32F103C8T6`) or by ST's file name (`STM32F103C(8-B)Tx`).

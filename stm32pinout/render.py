@@ -11,7 +11,6 @@ from matplotlib.path import Path as Outline
 
 from .db import Part
 from .layout import Layout, Spot, layout
-from .packages import ball_ratio
 
 plt.switch_backend("Agg")                 # files only, no display needed
 
@@ -28,6 +27,7 @@ UNUSED: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 LEAD, WIDTH = 0.8, 0.6                    # perimeter pin, in pin pitches
+BALL = 0.5                                # ball diameter, in ball pitches
 
 def _padlock() -> Outline:
     """A marker: a square body with a shackle over it."""
@@ -71,9 +71,7 @@ def draw(part: Part, path: Path, assignments: Assignments | None = None,
     fig, ax = plt.subplots(figsize=(width * scale + 1, height * scale + 1))
     ax.set(xlim=(-margin, plan.cols + 1 + margin), ylim=(plan.rows + 1 + margin, -margin), aspect="equal")
     heading = f"{title}\n" if title else ""
-    ratio, measured = ball_ratio(part.package)
-    note = ", ball size approximate" if grid and not measured else ""
-    ax.set_title(f"{heading}{part.name}\n{part.package}, top view{note}", fontsize=11)
+    ax.set_title(f"{heading}{part.name}\n{part.package}, top view", fontsize=11)
     if grid:
         _grid_axes(ax, plan)
     else:
@@ -85,12 +83,12 @@ def draw(part: Part, path: Path, assignments: Assignments | None = None,
         look = (dict(s=90, c=colours[assigned[1]], edgecolors="black", linewidths=0.4) if assigned
                 else UNUSED[kind(spot)][1])
         if grid:
-            _ball(ax, spot, ratio, look)
+            _ball(ax, spot, look)
         elif spot.side == "pad":
             ax.scatter(spot.x, spot.y, zorder=3, **look)
         else:
             _lead(ax, spot, look)
-        _name(ax, spot, assigned, colours, ratio / 2)
+        _name(ax, spot, assigned, colours, BALL / 2)
         if spot.pins[0].position in locked:
             ax.scatter(spot.x, spot.y, s=55 if grid else 70, zorder=4, **LOCK_LOOK)
     _legend(ax, plan, colours, bool(locked))
@@ -115,9 +113,9 @@ def _wrap(signal: str, width: int = 13) -> str:
     return f"{signal[:cut]}\n{signal[cut:]}"
 
 
-def _ball(ax: Axes, spot: Spot, ratio: float, look: dict[str, Any]) -> None:
-    """A ball to scale: the grid step is one pitch."""
-    ax.add_patch(Circle((spot.x, spot.y), ratio / 2, fc=look["c"], ec=look.get("edgecolors", look["c"]), lw=0.8,
+def _ball(ax: Axes, spot: Spot, look: dict[str, Any]) -> None:
+    """A ball. The grid step is one pitch."""
+    ax.add_patch(Circle((spot.x, spot.y), BALL / 2, fc=look["c"], ec=look.get("edgecolors", look["c"]), lw=0.8,
                         zorder=3))
 
 

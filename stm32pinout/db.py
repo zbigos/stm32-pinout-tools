@@ -89,6 +89,12 @@ def load_doc(data: Path, path: str) -> Any:
         return _blob(db, row[0])
 
 
+def find_docs(data: Path, pattern: str) -> list[str]:
+    """Paths of the stored files matching an SQL LIKE pattern."""
+    with closing(_open(data)) as db:
+        return [row[0] for row in db.execute("SELECT path FROM doc WHERE path LIKE ? ORDER BY path", (pattern,))]
+
+
 def part_names(data: Path) -> list[str]:
     """Names of all extracted parts."""
     with closing(_open(data)) as db:
