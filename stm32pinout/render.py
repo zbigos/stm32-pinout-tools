@@ -6,11 +6,12 @@ from typing import Any
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
-from matplotlib.patches import Rectangle
+from matplotlib.patches import Circle, Rectangle
 from matplotlib.path import Path as Outline
 
 from .db import Part
 from .layout import Layout, Spot, layout
+from .packages import ball_ratio
 
 plt.switch_backend("Agg")                 # files only, no display needed
 
@@ -70,7 +71,9 @@ def draw(part: Part, path: Path, assignments: Assignments | None = None,
     fig, ax = plt.subplots(figsize=(width * scale + 1, height * scale + 1))
     ax.set(xlim=(-margin, plan.cols + 1 + margin), ylim=(plan.rows + 1 + margin, -margin), aspect="equal")
     heading = f"{title}\n" if title else ""
-    ax.set_title(f"{heading}{part.name}\n{part.package}, top view", fontsize=11)
+    ratio, measured = ball_ratio(part.package)
+    note = ", ball size approximate" if grid and not measured else ""
+    ax.set_title(f"{heading}{part.name}\n{part.package}, top view{note}", fontsize=11)
     if grid:
         _grid_axes(ax, plan)
     else:
@@ -81,11 +84,13 @@ def draw(part: Part, path: Path, assignments: Assignments | None = None,
         assigned = assignments.get(spot.pins[0].position)
         look = (dict(s=90, c=colours[assigned[1]], edgecolors="black", linewidths=0.4) if assigned
                 else UNUSED[kind(spot)][1])
-        if grid or spot.side == "pad":
+        if grid:
+            _ball(ax, spot, ratio, look)
+        elif spot.side == "pad":
             ax.scatter(spot.x, spot.y, zorder=3, **look)
         else:
             _lead(ax, spot, look)
-        _name(ax, spot, assigned, colours)
+        _name(ax, spot, assigned, colours, ratio / 2)
         if spot.pins[0].position in locked:
             ax.scatter(spot.x, spot.y, s=55 if grid else 70, zorder=4, **LOCK_LOOK)
     _legend(ax, plan, colours, bool(locked))
@@ -102,6 +107,20 @@ def _lead(ax: Axes, spot: Spot, look: dict[str, Any]) -> None:
                            ec=look.get("edgecolors", look["c"]), lw=0.8, zorder=3))
 
 
+def _wrap(signal: str, width: int = 13) -> str:
+    """Break a long signal name at an underscore so neighbouring balls' labels stay apart."""
+    if len(signal) <= width or "_" not in signal:
+        return signal
+    cut = min((i for i, c in enumerate(signal) if c == "_"), key=lambda i: abs(i - len(signal) / 2))
+    return f"{signal[:cut]}\n{signal[cut:]}"
+
+
+def _ball(ax: Axes, spot: Spot, ratio: float, look: dict[str, Any]) -> None:
+    """A ball to scale: the grid step is one pitch."""
+    ax.add_patch(Circle((spot.x, spot.y), ratio / 2, fc=look["c"], ec=look.get("edgecolors", look["c"]), lw=0.8,
+                        zorder=3))
+
+
 def _grid_axes(ax: Axes, plan: Layout) -> None:
     """Label rows and columns of a ball map."""
     ax.set_xticks(range(1, plan.cols + 1))
@@ -111,15 +130,16 @@ def _grid_axes(ax: Axes, plan: Layout) -> None:
     ax.grid(alpha=0.15)
 
 
-def _name(ax: Axes, spot: Spot, assigned: tuple[str, str] | None, colours: dict[str, str]) -> None:
+def _name(ax: Axes, spot: Spot, assigned: tuple[str, str] | None, colours: dict[str, str],
+          radius: float) -> None:
     """Text shown for a pin."""
     name = "/".join(p.name for p in spot.pins)
     colour = colours[assigned[1]] if assigned else "#212529"
     weight = "bold" if assigned else "normal"
     if not spot.side:                                     # grid: name under the ball, signal under that
         short = (spot.pins[0].port or name.split("-")[0])[:7]
-        text = f"{short}\n{assigned[0]}" if assigned else short
-        ax.text(spot.x, spot.y + 0.2, text, fontsize=5.5, ha="center", va="top", color=colour, weight=weight)
+        text = f"{short}\n{_wrap(assigned[0])}" if assigned else short
+        ax.text(spot.x, spot.y + radius + 0.03, text, fontsize=5.5, ha="center", va="top", color=colour, weight=weight)
         return
     if spot.side == "pad":
         ax.text(spot.x, spot.y + 0.6, f"pad: {name}", fontsize=7, ha="center")
