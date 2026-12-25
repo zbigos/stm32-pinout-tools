@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stm32pinout"
+version = "0.1.0"
+description = "Query, draw and clock STM32 pinouts from a local STM32CubeMX database"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["matplotlib"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+stm32pinout = "stm32pinout.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["stm32pinout*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

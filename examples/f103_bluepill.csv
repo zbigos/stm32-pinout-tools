@@ -1,0 +1,16 @@
+pin,signal,group,locked
+PA13,SYS_JTMS-SWDIO,swd,yes
+PA14,SYS_JTCK-SWCLK,swd,yes
+PD0,RCC_OSC_IN,crystal,yes
+PD1,RCC_OSC_OUT,crystal,yes
+PA11,USB_DM,usb,yes
+PA12,USB_DP,usb,yes
+PA9,USART1_TX,uart,
+PA10,USART1_RX,uart,
+PB6,I2C1_SCL,i2c,
+PB7,I2C1_SDA,i2c,
+PA5,SPI1_SCK,spi,
+PA6,SPI1_MISO,spi,
+PA7,SPI1_MOSI,spi,
+PA0,ADC1_IN0,adc,
+PA1,ADC1_IN1,adc,
